@@ -25,7 +25,7 @@ SCRATCH=/scratch/$USER/clarify-sql
 SIF=/share/apps/images/cuda12.6.3-cudnn9.5.1-ubuntu22.04.5.sif
 OVL=$SCRATCH/env/overlay-50G-10M.ext3:ro
 GEN_MODEL=${GEN_MODEL:-Qwen/Qwen2.5-Coder-32B-Instruct-AWQ}
-SIM_MODEL=${SIM_MODEL:-mistralai/Mistral-7B-Instruct-v0.3}
+SIM_MODEL=${SIM_MODEL:-microsoft/phi-4}
 ENVS="source /ext3/env.sh; export HF_HUB_OFFLINE=1 VLLM_CACHE_ROOT=/scratch/$USER/.cache/vllm"
 run() { singularity exec --nv --overlay $OVL $SIF /bin/bash -c "$ENVS; $1"; }
 
@@ -33,7 +33,7 @@ mkdir -p $REPO/runs
 
 run "CUDA_VISIBLE_DEVICES=0 vllm serve $GEN_MODEL --port 8000 --max-model-len 16384 --gpu-memory-utilization 0.90" \
   > $REPO/runs/vllm_gen_$SLURM_JOB_ID.log 2>&1 &
-run "CUDA_VISIBLE_DEVICES=1 vllm serve $SIM_MODEL --port 8001 --max-model-len 8192 --gpu-memory-utilization 0.90" \
+run "CUDA_VISIBLE_DEVICES=1 vllm serve $SIM_MODEL --port 8001 --max-model-len 8192 --gpu-memory-utilization 0.92" \
   > $REPO/runs/vllm_sim_$SLURM_JOB_ID.log 2>&1 &
 
 # Wait up to 15 minutes for both servers.
