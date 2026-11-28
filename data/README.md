@@ -59,6 +59,30 @@ python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spide
 
 The few-shot bank is drawn **only** from the Spider *training* set, so no example overlaps the evaluation data.
 
-## External controls (optional)
+## AMBROSIA
 
-Convert AMBROSIA or AmbiQT to the same JSONL format. For AMBROSIA, each target reading gets a unique `pair_id` linking one `ambiguous` row (the original question) to one `clear` row (the rewrite). The two rows have different `id`s and must use the same database snapshot. `collect.py` checks that both target gold queries return the same result before making any model call.
+[AMBROSIA](https://ambrosia-benchmark.github.io/) (Saparina & Lapata, NeurIPS 2024) ships human-written interpretations and gold SQL for every ambiguous question, with one SQLite database per question set, so no generation step is needed. The authors ask that the data is **not uploaded to GitHub or the Hugging Face Hub**, so `data/ambrosia/` is git-ignored; every user downloads it.
+
+1. Download (≈5 MB zip; the password `AM8R0S1A` is published on the project page):
+   ```bash
+   mkdir -p /scratch/$USER/clarify-sql/data && cd /scratch/$USER/clarify-sql/data
+   curl -L -u "pOk0Kfrn1oq96UR:AM8R0S1A" -o ambrosia.zip https://datasync.ed.ac.uk/public.php/webdav/
+   unzip -P AM8R0S1A -q ambrosia.zip        # creates data/ambrosia.csv and data/{scope,attachment,vague}/...
+   ```
+2. Convert, from the repo root:
+   ```bash
+   bash hpc/py.sh experiments/import_ambrosia.py --csv /scratch/$USER/clarify-sql/data/data/ambrosia.csv \
+        --out data/ambrosia --dev-questions 20 --test-questions 150
+   ```
+   This writes `data/ambrosia/{dev,test}.jsonl`, `data/ambrosia/train_bank.jsonl` and copies the databases used into `data/ambrosia/databases/`. It prints how many questions per ambiguity type were kept, how many have readings that differ on the data, and why any were dropped.
+
+What the importer does:
+
+- For each ambiguous question it emits one `ambiguous` row (original question; `gold_sql` = all readings; `target` = one reading chosen with a fixed seed; `intent` = that reading's human rewrite) and one `clear` row (the rewrite itself), linked by `pair_id`. `collect.py` checks that both target queries return the same result.
+- A rewrite is matched to its reading by normalized SQL text, falling back to execution-result equivalence. Questions whose gold SQL fails to execute are dropped and counted.
+- Dev/test are split **by database** and **by whole pair**, stratified by ambiguity type (scope / attachment / vague). Do not run `split.py` on this data: it samples single rows and would break pairs.
+- The few-shot bank uses interpretation rows from AMBROSIA's `few_shot_examples` split, restricted to databases that are not used for evaluation.
+
+## AmbiQT (optional)
+
+Convert to the same JSONL format. Items whose two readings agree on the data show up in the `ambiguous_agreeing` row of `categories.csv`.
