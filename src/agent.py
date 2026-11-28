@@ -17,6 +17,11 @@ class Trace:
     history: list = field(default_factory=list)
 
 
+def all_zero(res):
+    """A single aggregate row of 0/NULL (e.g. COUNT(*) = 0) usually means an off-scale filter."""
+    return len(res.rows) == 1 and all(v in (0, None) for v in res.rows[0])
+
+
 def context(path, domain, question):
     return {"question": question, "domain": domain, "schema": schema(path),
             "domain_instruction": {
@@ -44,9 +49,11 @@ def prepare(model, path, ctx, n=5, rounds=2):
                 res = execute(path, draft.sql)
                 entry["preview"] = res.preview()
                 accepted = draft, res
-                if res.rows:
+                if res.rows and not all_zero(res):
                     break
-                observation = "Query ran successfully and returned zero rows."
+                observation = ("Query ran successfully and returned zero rows." if not res.rows else
+                               "Query ran successfully but every value is 0 or NULL; check filters and thresholds "
+                               "against the listed value ranges.")
             except (sqlite3.Error, SqlglotError, ValueError) as e:
                 observation = str(e)
                 entry["error"] = observation

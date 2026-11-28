@@ -93,8 +93,9 @@ def collect(row, root, model, user, args):
             if user is None:
                 return next((i for i, o in enumerate(opts) if o["label"] == intent), -1)
             public = [{k: v for k, v in opt.items() if k != "candidate"} for opt in opts]
-            return user.call("choose", "Act as the user with the given private intent. Choose the closest "
-                             "matching option, zero-based. If none fits, choose -1. Return JSON.", {
+            return user.call("choose", "Act as the user with the given private intent. Pick the zero-based "
+                             "index of the option whose meaning matches your intent, even if it is worded "
+                             "differently. Choose -1 only if no option is consistent with your intent. Return JSON.", {
                              "question": row["question"], "intent": intent, "options": public}, Choice).index
         chosen, stage["choose"] = measure(pick, user)
         if not -1 <= chosen < len(opts):

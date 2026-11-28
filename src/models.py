@@ -35,6 +35,12 @@ class Choice(BaseModel):
     index: int = Field(ge=-1)
 
 
+# Sampling temperature per stage. Only candidate generation needs diversity;
+# every judgment (gate, verifier, revision, S2/S3, simulator) is deterministic.
+# Without this, vLLM falls back to the model's generation_config (Qwen: 0.7).
+STAGE_TEMPERATURE = {"generate": float(os.getenv("GEN_TEMPERATURE", "0.7"))}
+
+
 class Chat:
     def __init__(self, prefix):
         self.prefix = prefix
@@ -42,6 +48,9 @@ class Chat:
         self.key = os.environ[prefix + "_API_KEY"]
         self.url = os.getenv(prefix + "_BASE_URL", "https://api.openai.com/v1").rstrip("/")
         self.events = []
+        # Constrained JSON decoding (vLLM / OpenAI json_schema). Set <PREFIX>_JSON_SCHEMA=0 to disable
+        # for providers that do not support it.
+        self.json_schema = os.getenv(prefix + "_JSON_SCHEMA", "1") == "1"
 
     def call(self, stage, instruction, payload, cls):
         start = time.perf_counter()
@@ -53,7 +62,10 @@ class Chat:
         body = {"model": self.model, "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=str)}
-        ]}
+        ], "temperature": STAGE_TEMPERATURE.get(stage, 0.0)}
+        if self.json_schema:
+            body["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": cls.__name__, "schema": cls.model_json_schema()}}
         req = Request(self.url + "/chat/completions", data=json.dumps(body).encode(),
                       headers={"Authorization": "Bearer " + self.key, "Content-Type": "application/json"})
         with urlopen(req, timeout=120) as response:
@@ -95,11 +107,17 @@ class Live:
 
     def gate(self, ctx):
         return self.chat.call("gate", "Is some reasonable interpretation answerable from the schema? "
-                              "Resolvable ambiguity is answerable. Missing essential data is unanswerable.", ctx, Gate)
+                              "Vague or undefined business terms (e.g. 'large', 'recent', 'top', 'active') are "
+                              "resolvable ambiguity: the question is ANSWERABLE, because the agent can propose "
+                              "concrete readings and ask the user. Answer false only if the schema lacks the "
+                              "tables or columns needed for every reasonable reading.", ctx, Gate)
 
     def generate(self, ctx, n):
         prompt = ("Generate exactly the requested number of independently plausible SQLite candidates. "
-                  "Repeat a reading if dominant. Do not invent ambiguities. Label each reading in plain English.")
+                  "Repeat a reading if dominant. Do not invent ambiguities. Label each reading in plain English. "
+                  "When the schema lists the values of a column, filter only on those exact values; "
+                  "never guess other category values. When a reading needs a numeric threshold, choose "
+                  "values inside the listed min-max range of that column.")
         if self.mode == "cot":
             prompt += " Plan the mapping, filters, joins and ordering before writing SQL. Return only the requested fields."
         return self.chat.call("generate", prompt, {**ctx, "n": n, "examples": examples_for(
@@ -112,7 +130,8 @@ class Live:
 
     def verify(self, ctx, draft):
         return self.chat.call("verify", "Keep plausible readings consistent with the explicit request. "
-                              "Reject contradictions, including SQL that contradicts its label.", {
+                              "Reject contradictions, including SQL that contradicts its label, and SQL that filters "
+                              "on a category value not listed for that column in the schema.", {
                               **ctx, "candidate": draft.model_dump()}, Verification).keep
 
     def judge(self, ctx, strategy):
