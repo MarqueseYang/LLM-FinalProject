@@ -9,6 +9,11 @@
 #   sbatch hpc/run_live.sbatch experiments/collect.py --mode live \
 #          --data data/demo/demo.jsonl --out runs/pilot-demo.jsonl
 #
+# Several commands in ONE job (models load once, ~5 min saved per command; better when the
+# cloud partition will not start many jobs at once): put one command per line in a file and run
+#   sbatch hpc/run_live.sbatch --batch runs/icl.cmds
+# Lines are run in order; a failing line is reported and the next one still runs.
+#
 # Models can be overridden at submit time, e.g.
 #   GEN_MODEL=... SIM_MODEL=... sbatch hpc/run_live.sbatch ...
 #SBATCH --job-name=clarify
@@ -47,8 +52,17 @@ echo "servers ready: $(date)"
 export GEN_BASE_URL=http://localhost:8000/v1 GEN_API_KEY=EMPTY GEN_MODEL
 export SIM_BASE_URL=http://localhost:8001/v1 SIM_API_KEY=EMPTY SIM_MODEL
 
-run "cd $REPO && python $*"
-STATUS=$?
+if [ "$1" = "--batch" ]; then
+  STATUS=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    echo "=== $(date +%T) python $line"
+    run "cd $REPO && python $line" < /dev/null || { echo "!!! failed (exit $?): $line"; STATUS=1; }
+  done < "$REPO/$2"
+else
+  run "cd $REPO && python $*"
+  STATUS=$?
+fi
 
 kill %1 %2
 wait
