@@ -101,23 +101,39 @@ def examples_for(mode, bank, question):
     return [{k: ex[k] for k in ("question", "schema", "sql")} for ex in bank[:3]]
 
 
+# Linguistic ambiguity types (AMBROSIA's scope / attachment / vagueness) plus the schema-level ones.
+AMBIGUITY_TYPES = ("scope (does 'every/all/each' mean per item, or common to all items?), "
+                   "attachment (which noun does a modifier or condition attach to: one item or all of them?), "
+                   "vague terms (which column, value or definition is meant?), ambiguous selected column, "
+                   "value within or across columns, time range, aggregation and ordering")
+
+
 class Live:
-    def __init__(self, chat, mode="zero", bank=()):
-        self.chat, self.mode, self.bank = chat, mode, bank
+    def __init__(self, chat, mode="zero", bank=(), style="default"):
+        self.chat, self.mode, self.bank, self.style = chat, mode, bank, style
 
     def gate(self, ctx):
         return self.chat.call("gate", "Is some reasonable interpretation answerable from the schema? "
                               "Vague or undefined business terms (e.g. 'large', 'recent', 'top', 'active') are "
                               "resolvable ambiguity: the question is ANSWERABLE, because the agent can propose "
                               "concrete readings and ask the user. Answer false only if the schema lacks the "
-                              "tables or columns needed for every reasonable reading.", ctx, Gate)
+                              "tables or columns needed for every reasonable reading. Questions that need joins, grouping, "
+                              "counting or set logic over existing tables (e.g. 'common to all', 'shared by every', "
+                              "'in each') are answerable.", ctx, Gate)
 
     def generate(self, ctx, n):
         prompt = ("Generate exactly the requested number of independently plausible SQLite candidates. "
                   "Repeat a reading if dominant. Do not invent ambiguities. Label each reading in plain English. "
                   "When the schema lists the values of a column, filter only on those exact values; "
                   "never guess other category values. When a reading needs a numeric threshold, choose "
-                  "values inside the listed min-max range of that column.")
+                  "values inside the listed min-max range of that column. Select only the columns the "
+                  "question asks for; do not add extra columns such as names or ids unless requested.")
+        if self.style == "enumerate":
+            # Interpretation-first sampling: make the generator look for distinct readings explicitly
+            # instead of collapsing onto the dominant one.
+            prompt += (" Before writing SQL, check whether the question has more than one reasonable reading: "
+                       + AMBIGUITY_TYPES + ". If it does, spread the candidates across the distinct readings, "
+                       "one or more each; if it has only one reading, repeat that reading for every candidate.")
         if self.mode == "cot":
             prompt += " Plan the mapping, filters, joins and ordering before writing SQL. Return only the requested fields."
         return self.chat.call("generate", prompt, {**ctx, "n": n, "examples": examples_for(
@@ -137,6 +153,5 @@ class Live:
     def judge(self, ctx, strategy):
         instruction = "Decide whether to ask a clarifying question before answering."
         if strategy == "S3":
-            instruction += (" Check ambiguous selected column, value within a column, value across columns, "
-                            "vague filter term, time range, aggregation and ordering. Ask if unresolved.")
+            instruction += " Check for these ambiguity types: " + AMBIGUITY_TYPES + ". Ask if one is unresolved."
         return self.chat.call(strategy, instruction, ctx, Judgment).ask

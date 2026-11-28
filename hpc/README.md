@@ -19,6 +19,8 @@ Everything below was tested end to end on Nov 27, 2026: environment setup, both 
 | `GEN` generator / verifier / judges | `Qwen/Qwen2.5-Coder-32B-Instruct-AWQ` | 0 | 18.3 GB weights, ~15 GB KV cache, ~60k tokens |
 | `SIM` simulated user | `mistralai/Mistral-7B-Instruct-v0.3` | 1 | different model family, as the proposal requires |
 
+Alternative simulator: `microsoft/phi-4` (14B, MIT licence, not gated, ~29 GB in bf16, fits one A100 40 GB). On the AMBROSIA dev pilot Mistral-7B rejected all options in 3 of 9 cases where the intended reading was offered, sometimes when every option matched the intent. To use Phi-4, download it once (`bash hpc/py.sh -c "import subprocess; subprocess.run(['hf','download','microsoft/phi-4'])"` on a CPU session) and submit with `SIM_MODEL=microsoft/phi-4 sbatch hpc/run_live.sbatch ...`.
+
 Both are served with vLLM's OpenAI-compatible server, so `src/models.py` needs no code change: `hpc/run_live.sbatch` sets `GEN_BASE_URL=http://localhost:8000/v1` and `SIM_BASE_URL=http://localhost:8001/v1`.
 Cost columns stay empty (no `*_PER_M` prices); report GPU time instead (latency columns + job wall time).
 
@@ -107,5 +109,14 @@ Running the demo items with real models exposed four issues; all are fixed in `s
 2. **Invented category values and off-scale thresholds** (e.g. `status = 'delinquent'`, `amount > 100000` on a table whose amounts are 8,000–30,000). The schema shown to the model now lists the distinct values of low-cardinality text columns and the min/max/mean of numeric columns.
 3. **No temperature was sent**, so vLLM used Qwen's default (0.7) for every call. Now generation uses `GEN_TEMPERATURE` (default 0.7) and all judgments (gate, verifier, revision, S2/S3, simulator) use 0.
 4. **Free-text JSON.** Requests now use `response_format` with the Pydantic JSON schema (disable per role with `GEN_JSON_SCHEMA=0` / `SIM_JSON_SCHEMA=0` for providers that lack it). Results that are a single row of 0/NULL now trigger the repair loop, like empty results.
+
+## Changes made after the AMBROSIA dev pilot (Nov 28)
+
+The first 40-item AMBROSIA dev run lost most points to (a) the gate refusing clear questions that need set logic ("the risk name common to all bank products"), (b) the intended reading never being generated (coverage 0.56), partly because candidates added extra columns (e.g. `format_name, description` when only `description` was asked) and partly because all candidates collapsed onto the dominant reading of attachment and scope questions, and (c) the simulator rejecting matching options. Changes:
+
+1. Gate prompt: joins, grouping, counting and set logic over existing tables are answerable.
+2. Generation prompt: select only the columns the question asks for.
+3. `collect.py --gen-style enumerate` (recorded in the evidence as `gen_style`): the generator first checks the question for scope, attachment, vagueness and the schema-level ambiguity types and spreads the N candidates across distinct readings; `default` keeps the original behaviour. This is an ablation on candidate diversity.
+4. S3's taxonomy now names scope and attachment ambiguity as well (shared constant `AMBIGUITY_TYPES` in `src/models.py`).
 
 Open observation for the error analysis: on very small tables, different thresholds can return the same answer by coincidence, so execution consensus (S4) does not ask even when readings differ.
