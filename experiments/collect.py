@@ -111,7 +111,7 @@ def collect(row, root, model, user, args):
             "item_digest": fingerprint(row), "bank_digest": getattr(args, "bank_digest", None),
             "expected_items": getattr(args, "expected_items", None),
             "intent": row.get("intent"), "group": group, "label": label, "n": args.n, "rounds": args.rounds,
-            "mode": args.mode, "icl": args.icl, "run": args.run, "generation_only": args.generation_only,
+            "mode": args.mode, "icl": args.icl, "gen_style": args.gen_style, "run": args.run, "generation_only": args.generation_only,
             "model": generator.model if generator else "fixed", "user_model": user.model if user else "fixed/unused",
             "previews": not args.no_previews, "status": trace.status, "reason": trace.reason,
             "history": trace.history, "groups": trace.groups, "options": opts, "judge": judgments,
@@ -129,6 +129,8 @@ if __name__ == "__main__":
     p.add_argument("--n", type=int, choices=[3,5,8], default=5)
     p.add_argument("--rounds", type=int, choices=[0,1,2], default=2)
     p.add_argument("--icl", choices=["zero","few","retrieved","cot"], default="zero")
+    p.add_argument("--gen-style", choices=["default","enumerate"], default="default",
+                   help="enumerate: ask the generator to spread candidates across distinct readings")
     p.add_argument("--bank", type=Path)
     p.add_argument("--no-previews", action="store_true")
     p.add_argument("--generation-only", action="store_true", help="ICL pilot: score S0 and skip judges + simulator")
@@ -144,7 +146,7 @@ if __name__ == "__main__":
             p.error("Live mode needs --data; few-shot modes also need --bank")
         bank = read_lines(args.bank) if args.bank else []
         args.bank_digest = fingerprint(bank) if args.icl in {"few", "retrieved"} else None
-        model = Live(Chat("GEN"), args.icl, bank)
+        model = Live(Chat("GEN"), args.icl, bank, args.gen_style)
         user = None if args.generation_only else Chat("SIM")
         if user and model.chat.model == user.model:
             p.error("Choose a simulator model from a different model family")

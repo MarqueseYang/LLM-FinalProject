@@ -14,7 +14,7 @@ from agent import decision, STRATEGIES
 from collect import read_lines
 
 
-CONFIG_FIELDS = ("mode", "n", "rounds", "icl", "generation_only", "previews",
+CONFIG_FIELDS = ("mode", "n", "rounds", "icl", "gen_style", "generation_only", "previews",
                  "model", "user_model", "bank_digest")
 
 
