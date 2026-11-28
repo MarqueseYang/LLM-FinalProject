@@ -42,6 +42,7 @@ We evaluate when clarification helps on [PRACTIQ](https://aclanthology.org/2025.
 ├── data/                # demo databases; see data/README.md for PRACTIQ preparation
 ├── results/             # metrics, figures, evidence files
 ├── docs/                # TA feedback and how we addressed it
+├── hpc/                 # NYU HPC setup script, sbatch job, CPU helper (see hpc/README.md)
 ├── requirements.txt
 └── .env.example
 ```
@@ -63,6 +64,8 @@ All strategies share **the same candidates** for a given item and run, so differ
 ---
 
 ## 1. Setup
+
+> **NYU HPC (GPU, open-source models):** see [`hpc/README.md`](hpc/README.md). The main experiments run there with vLLM-served models instead of a paid API.
 
 **Prerequisites:** Python 3.11 or 3.12. SQLite ships with Python. No GPU, Docker, or database server is needed.
 

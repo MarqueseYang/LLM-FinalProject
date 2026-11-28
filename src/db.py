@@ -27,12 +27,47 @@ def connect(path):
     return con
 
 
-def schema(path):
+def schema(path, max_values=10):
+    """CREATE statements, plus the distinct values of low-cardinality text columns as SQL
+    comments, so the model filters on real category values instead of guessing them."""
     with closing(connect(path)) as con:
-        return "\n".join(row[0] for row in con.execute(
-            "SELECT sql FROM sqlite_schema WHERE type IN ('table','view') "
-            "AND name NOT LIKE 'sqlite_%' ORDER BY name"
-        ) if row[0])
+        objects = [(name, sql) for name, sql in con.execute(
+            "SELECT name, sql FROM sqlite_schema WHERE type IN ('table','view') "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name") if sql]
+        parts = []
+        for name, sql in objects:
+            parts.append(sql)
+            if not max_values:
+                continue
+            try:
+                cols = con.execute(f'PRAGMA table_info("{name}")').fetchall()
+            except sqlite3.Error:
+                continue
+            for col in cols:
+                cname, ctype = col[1], (col[2] or "").upper()
+                if any(t in ctype for t in ("INT", "REAL", "FLOA", "DOUB", "NUM", "DEC")):
+                    # Numeric range, so thresholds for vague terms ("large") are on the data's scale.
+                    if col[5] or cname.lower() == "id" or cname.lower().endswith("_id"):
+                        continue  # skip keys
+                    try:
+                        lo, hi, avg = con.execute(
+                            f'SELECT MIN("{cname}"), MAX("{cname}"), AVG("{cname}") FROM "{name}"').fetchone()
+                    except sqlite3.Error:
+                        continue
+                    if lo is not None:
+                        parts.append(f"-- {name}.{cname} range: min {lo}, max {hi}, mean {avg:.6g}")
+                    continue
+                if ctype and not any(t in ctype for t in ("CHAR", "TEXT", "CLOB")):
+                    continue
+                try:
+                    vals = [r[0] for r in con.execute(
+                        f'SELECT DISTINCT "{cname}" FROM "{name}" WHERE "{cname}" IS NOT NULL '
+                        f'LIMIT {max_values + 1}')]
+                except sqlite3.Error:
+                    continue
+                if vals and len(vals) <= max_values and all(isinstance(v, str) for v in vals):
+                    parts.append(f"-- {name}.{cname} values: " + ", ".join(repr(v) for v in vals))
+        return "\n".join(parts)
 
 
 def authorize(action, arg1, arg2, database, source):
