@@ -36,6 +36,7 @@ We evaluate when clarification helps on [PRACTIQ](https://aclanthology.org/2025.
 │   ├── aggregate.py     # mean/std across runs; selects k on the dev split
 │   ├── followup.py      # hide-previews ablation; export interactions for human audit
 │   ├── import_practiq.py# convert official PRACTIQ stage-2 output (run in the PRACTIQ env)
+│   ├── import_ambrosia.py# convert AMBROSIA (ambiguous question + clear rewrite pairs, dev/test by database)
 │   ├── split.py         # dev/test split, grouped by source database
 │   └── make_bank.py     # few-shot example bank from the Spider training set
 ├── tests/               # unit tests, demo smoke tests, live-mode test against a mock LLM server
@@ -225,7 +226,7 @@ python experiments/followup.py audit runs/main-1.jsonl runs/audit-50.jsonl
 
 For each interaction, a reviewer independently picks `human_option`, then compares it with the simulator's choice and records whether it matches the intent, with an error reason if not.
 
-**Step 5 — optional external controls.** [AMBROSIA](https://ambrosia-benchmark.github.io/) pairs (an ambiguous question plus a clear rewrite with the same `pair_id`) produce `paired_controls.csv`. [AmbiQT](https://github.com/testzer0/AmbiQT) items whose two readings agree on the data show up in the `ambiguous_agreeing` row of `categories.csv`.
+**Step 5 — AMBROSIA.** Import with `experiments/import_ambrosia.py` (see [`data/README.md`](data/README.md#ambrosia)); its pairs (an ambiguous question plus a clear rewrite with the same `pair_id`) produce `paired_controls.csv`, and the same commands run with `--data data/ambrosia/{dev,test}.jsonl --bank data/ambrosia/train_bank.jsonl`. [AmbiQT](https://github.com/testzer0/AmbiQT) items whose two readings agree on the data show up in the `ambiguous_agreeing` row of `categories.csv`.
 
 ### Fair comparison
 

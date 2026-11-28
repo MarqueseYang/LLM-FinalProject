@@ -20,3 +20,6 @@ spider/
 Thumbs.db
 .vscode/
 .idea/
+
+# AMBROSIA: the authors ask that the data is not uploaded to GitHub or the HF Hub
+data/ambrosia/
