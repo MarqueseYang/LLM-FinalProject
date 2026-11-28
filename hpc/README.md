@@ -17,9 +17,9 @@ Everything below was tested end to end on Nov 27, 2026: environment setup, both 
 | Role | Model | GPU | Notes |
 |---|---|---|---|
 | `GEN` generator / verifier / judges | `Qwen/Qwen2.5-Coder-32B-Instruct-AWQ` | 0 | 18.3 GB weights, ~15 GB KV cache, ~60k tokens |
-| `SIM` simulated user | `mistralai/Mistral-7B-Instruct-v0.3` | 1 | different model family, as the proposal requires |
+| `SIM` simulated user | `microsoft/phi-4` (14B) | 1 | different model family, as the proposal requires; ~29 GB in bf16 |
 
-Alternative simulator: `microsoft/phi-4` (14B, MIT licence, not gated, ~29 GB in bf16, fits one A100 40 GB). On the AMBROSIA dev pilot Mistral-7B rejected all options in 3 of 9 cases where the intended reading was offered, sometimes when every option matched the intent. To use Phi-4, download it once (`bash hpc/py.sh -c "import subprocess; subprocess.run(['hf','download','microsoft/phi-4'])"` on a CPU session) and submit with `SIM_MODEL=microsoft/phi-4 sbatch hpc/run_live.sbatch ...`.
+Simulator choice: the first AMBROSIA dev pilot used `mistralai/Mistral-7B-Instruct-v0.3`, which rejected every option in 3 of the 9 cases where the intended reading was offered (once when all five options matched the intent). With Phi-4 on the same 40 items, asking no longer lowered accuracy (all strategies EX 0.55 vs S0 0.55, previously 0.45 vs 0.55). Override with `SIM_MODEL=... sbatch hpc/run_live.sbatch ...`.
 
 Both are served with vLLM's OpenAI-compatible server, so `src/models.py` needs no code change: `hpc/run_live.sbatch` sets `GEN_BASE_URL=http://localhost:8000/v1` and `SIM_BASE_URL=http://localhost:8001/v1`.
 Cost columns stay empty (no `*_PER_M` prices); report GPU time instead (latency columns + job wall time).
@@ -55,7 +55,7 @@ repo/                      # this repository
    nohup bash hpc/setup_env.sh > setup.log 2>&1 &
    tail -n 5 setup.log          # check progress; do not use tail -f in the web terminal
    ```
-   It ends with the test summary and `Setup finished`. Needs ~110 GB in `/scratch/$USER`.
+   It ends with the test summary and `Setup finished`. Needs ~120 GB in `/scratch/$USER`.
 
 ## Running experiments
 

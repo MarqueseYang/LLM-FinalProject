@@ -3,7 +3,7 @@
 # Run it from the repo root in a CPU session (partition n2c48m24, 0 GPUs, 4 hours):
 #   bash hpc/setup_env.sh
 # Safe to re-run: finished steps are skipped and downloads resume.
-# Needs ~110 GB in /scratch/$USER: overlay ~56 GB + model weights ~55 GB.
+# Needs ~120 GB in /scratch/$USER: overlay ~56 GB + model weights ~50 GB.
 set -euo pipefail
 
 REPO=$(pwd)
@@ -11,7 +11,7 @@ SCRATCH=/scratch/$USER/clarify-sql
 SIF=/share/apps/images/cuda12.6.3-cudnn9.5.1-ubuntu22.04.5.sif
 OVERLAY=$SCRATCH/env/overlay-50G-10M.ext3
 GEN_MODEL=${GEN_MODEL:-Qwen/Qwen2.5-Coder-32B-Instruct-AWQ}
-SIM_MODEL=${SIM_MODEL:-mistralai/Mistral-7B-Instruct-v0.3}
+SIM_MODEL=${SIM_MODEL:-microsoft/phi-4}
 
 [ -f "$REPO/requirements.txt" ] || { echo "Run this from the repo root."; exit 1; }
 mkdir -p "$SCRATCH/env" "$SCRATCH/models" "/scratch/$USER/.cache"
