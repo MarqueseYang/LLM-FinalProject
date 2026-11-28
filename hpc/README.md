@@ -69,6 +69,15 @@ sbatch hpc/run_live.sbatch experiments/collect.py --mode live \
   --data data/demo/demo.jsonl --out runs/pilot-demo.jsonl
 ```
 
+Many runs (e.g. 4 ICL modes × 3 runs): the cloud partition starts only a few 2-GPU jobs at a time and may cancel queued ones, so put the commands in one file and run them in a single job, where the models load once:
+
+```bash
+for cfg in zero few retrieved cot; do for r in 1 2 3; do
+  echo "experiments/collect.py --mode live --data data/ambrosia/dev.jsonl --icl $cfg --bank data/ambrosia/train_bank.jsonl --gen-style enumerate --run $r --generation-only --out runs/icl-$cfg-$r.jsonl"
+done; done > runs/icl.cmds
+sbatch hpc/run_live.sbatch --batch runs/icl.cmds
+```
+
 `sbatch` prints the job number. Then:
 
 ```bash
