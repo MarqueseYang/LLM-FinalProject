@@ -1,0 +1,134 @@
+"""Demo smoke tests and a live-mode integration test against a local mock LLM server.
+
+No API key or network access is needed.
+"""
+import sys
+from pathlib import Path
+_ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(_ROOT / "src"), str(_ROOT / "experiments")]
+
+import http.server
+import json
+import os
+import subprocess
+import threading
+import unittest
+from tempfile import TemporaryDirectory
+from unittest import mock
+
+PY = sys.executable
+
+
+def run(*args, env=None):
+    return subprocess.run([PY, *args], cwd=_ROOT, env=env, capture_output=True, text=True, check=True)
+
+
+class OfflinePipeline(unittest.TestCase):
+    def test_collect_report_figures(self):
+        run("src/fixtures.py")
+        with TemporaryDirectory() as tmp:
+            ev, out = Path(tmp) / "ev.jsonl", Path(tmp) / "m"
+            run("experiments/collect.py", "--out", str(ev))
+            self.assertEqual(len(ev.read_text(encoding="utf8").splitlines()), 5)
+            run("experiments/report.py", str(ev), "--k", "4", "--out", str(out))
+            run("experiments/figures.py", str(out))
+            import pandas as pd
+            summary = pd.read_csv(out / "summary.csv").set_index("strategy")
+            # Known values for the five hand-built demo items.
+            self.assertAlmostEqual(summary.loc["S0", "ex"], 0.5)
+            self.assertAlmostEqual(summary.loc["S4", "ex"], 1.0)
+            self.assertAlmostEqual(summary.loc["S4", "ask_rate"], 0.4)
+            self.assertTrue((out / "tradeoffs.png").exists())
+
+
+class StreamlitApp(unittest.TestCase):
+    def test_fixed_example_asks_clarification(self):
+        try:
+            from streamlit.testing.v1 import AppTest
+        except ImportError:
+            self.skipTest("streamlit not installed")
+        at = AppTest.from_file(str(_ROOT / "demo" / "app.py"), default_timeout=60).run()
+        at.button[0].click().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertIn("Which interpretation did you mean?", [s.value for s in at.subheader])
+
+
+class _MockLLM(http.server.BaseHTTPRequestHandler):
+    """Answers every structured call the agent makes with a plausible JSON object."""
+    fail_next = False
+
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        if _MockLLM.fail_next:
+            _MockLLM.fail_next = False
+            self.send_response(500)
+            self.end_headers()
+            return
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        system, user = body["messages"][0]["content"], json.loads(body["messages"][1]["content"])
+        if '"answerable"' in system:
+            out = {"answerable": "credit" not in user["question"].lower(), "reason": "mock"}
+        elif '"candidates"' in system:
+            n, q = user["n"], user["question"].lower()
+            if "loan" in q:
+                sqls = ["SELECT COUNT(*) FROM loans WHERE status='default' AND amount>=10000"] * 2 + \
+                       ["SELECT COUNT(*) FROM loans WHERE status='default' AND amount>=25000"] * (n - 2)
+            else:
+                sqls = ["SELECT COUNT(*) FROM orders WHERE total>=250"] * n
+            out = {"candidates": [{"interpretation": s[-24:], "assumptions": [], "sql": s} for s in sqls]}
+        elif '"keep"' in system:
+            out = {"keep": True}
+        elif '"ask"' in system:
+            out = {"ask": True}
+        elif '"index"' in system:
+            out = {"index": 0}
+        else:
+            out = user.get("candidate", {"interpretation": "r", "assumptions": [], "sql": "SELECT 1"})
+        reply = {"model": "mock", "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+                 "choices": [{"message": {"content": json.dumps(out)}}]}
+        data = json.dumps(reply).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(data)
+
+
+class LiveModeWithMockServer(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.HTTPServer(("127.0.0.1", 0), _MockLLM)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{cls.server.server_port}"
+        cls.env = {**os.environ, "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost",
+                   "GEN_API_KEY": "test", "GEN_MODEL": "mock-gen", "GEN_BASE_URL": url,
+                   "SIM_API_KEY": "test", "SIM_MODEL": "mock-sim", "SIM_BASE_URL": url,
+                   "GEN_INPUT_PER_M": "1", "GEN_OUTPUT_PER_M": "2",
+                   "SIM_INPUT_PER_M": "1", "SIM_OUTPUT_PER_M": "2"}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+
+    def test_live_collect_and_report(self):
+        run("src/fixtures.py")
+        with TemporaryDirectory() as tmp:
+            ev = Path(tmp) / "live.jsonl"
+            run("experiments/collect.py", "--mode", "live", "--data", "data/demo/demo.jsonl",
+                "--out", str(ev), env=self.env)
+            rows = [json.loads(s) for s in ev.read_text(encoding="utf8").splitlines()]
+            self.assertEqual(len(rows), 5)
+            run("experiments/report.py", str(ev), "--k", "4", "--out", str(Path(tmp) / "m"), env=self.env)
+
+    def test_service_failure_raises_clearly(self):
+        from models import Chat, Gate
+        with mock.patch.dict(os.environ, self.env):
+            chat = Chat("GEN")
+        _MockLLM.fail_next = True
+        with self.assertRaises(Exception):
+            chat.call("gate", "test", {"question": "q"}, Gate)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,70 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import streamlit as st
+from agent import context, decision, options, prepare, STRATEGIES
+from fixtures import BANK, ORDERS, COUNT, MISSING, SAME, Fixed, DEMO, init
+from models import Chat, Live
+
+
+@st.cache_resource
+def setup():
+    init()
+    return True
+
+
+st.set_page_config(page_title="Clarify Before You Query", layout="wide")
+setup()
+st.title("Clarify Before You Query")
+a,b,c = st.columns(3)
+domain = a.selectbox("Domain", ["banking","retail"])
+mode = b.selectbox("Candidate source", ["Fixed examples","Live model"])
+policy = c.selectbox("Decision strategy", STRATEGIES, index=4)
+k = st.slider("Consensus threshold k (N = 5)",1,5,4)
+questions = [BANK,COUNT,MISSING] if domain=="banking" else [ORDERS,SAME]
+q = st.selectbox("Example question",questions) if mode=="Fixed examples" else st.text_input("Database question",questions[0])
+key = (domain, mode, q)
+if st.button("Generate candidates",disabled=not q.strip()):
+    st.session_state.pop("run",None)
+    try:
+        model = Fixed() if mode=="Fixed examples" else Live(Chat("GEN"))
+        path = DEMO/(domain+".sqlite")
+        ctx = context(path,domain,q)
+        trace = prepare(model,path,ctx)
+        judgments = [model.judge(ctx,s) for s in ("S2","S3")] if trace.groups else [None,None]
+        st.session_state.run = (key,trace,judgments)
+    except Exception as e:
+        st.error(str(e))
+if "run" in st.session_state and st.session_state.run[0]==key:
+    _, t, judges = st.session_state.run
+    if t.history:
+        with st.expander("Candidate SQL and execution history"):
+            st.json(t.history)
+    if t.status != "ok":
+        st.info(f"{t.status}: {t.reason}")
+        st.stop()
+    st.write("Result clusters (candidate numbers start at 1)")
+    st.table([{"cluster":i+1,"votes":len(g),"candidates":", ".join(str(x+1) for x in g)}
+              for i,g in enumerate(t.groups)])
+    ask = decision(policy,[len(g) for g in t.groups],k,*judges)
+    if ask:
+        st.subheader("Which interpretation did you mean?")
+        opts = options(t)
+        for i,o in enumerate(opts):
+            st.write(f"{i+1}. {o['label']}",o["assumptions"])
+            st.json(o["preview"],expanded=False)
+        selected = st.radio("Choose one option", list(range(len(opts)))+[-1], index=None,
+                            format_func=lambda i: opts[i]["label"] if i>=0 else "None of the above",
+                            key=str((key,tuple(o["label"] for o in opts))))
+        if selected is None or selected < 0:
+            if selected == -1:
+                st.info("No matching interpretation.")
+            st.stop()
+        idx = opts[selected]["candidate"]
+    else:
+        st.write("Decision: answer directly from the largest cluster.")
+        idx = t.groups[0][0]
+    st.subheader("Answer")
+    st.code(t.drafts[idx].sql,language="sql")
+    import pandas as pd
+    st.dataframe(pd.DataFrame(t.results[idx].rows,columns=t.results[idx].columns))

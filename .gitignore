@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets
+.env
+*.key
+
+# Large / generated experiment artifacts (commit final results under results/ instead)
+runs/
+data/practiq/
+data/train_bank.jsonl
+spider/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
