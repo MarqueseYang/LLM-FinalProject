@@ -51,6 +51,9 @@ class Chat:
         # Constrained JSON decoding (vLLM / OpenAI json_schema). Set <PREFIX>_JSON_SCHEMA=0 to disable
         # for providers that do not support it.
         self.json_schema = os.getenv(prefix + "_JSON_SCHEMA", "1") == "1"
+        # Sampling seed for stages with temperature > 0. vLLM's server has a fixed default seed, so
+        # without a per-run seed, repeated runs on the same items produce identical candidates.
+        self.seed = None
 
     def call(self, stage, instruction, payload, cls):
         start = time.perf_counter()
@@ -63,6 +66,8 @@ class Chat:
             {"role": "system", "content": system},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=str)}
         ], "temperature": STAGE_TEMPERATURE.get(stage, 0.0)}
+        if self.seed is not None and body["temperature"] > 0:
+            body["seed"] = self.seed
         if self.json_schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {
                 "name": cls.__name__, "schema": cls.model_json_schema()}}
