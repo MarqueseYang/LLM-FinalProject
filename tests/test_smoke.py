@@ -56,6 +56,7 @@ class StreamlitApp(unittest.TestCase):
 class _MockLLM(http.server.BaseHTTPRequestHandler):
     """Answers every structured call the agent makes with a plausible JSON object."""
     fail_next = False
+    choice_index = 0
 
     def log_message(self, *args):
         pass
@@ -83,7 +84,7 @@ class _MockLLM(http.server.BaseHTTPRequestHandler):
         elif '"ask"' in system:
             out = {"ask": True}
         elif '"index"' in system:
-            out = {"index": 0}
+            out = {"index": _MockLLM.choice_index}
         else:
             out = user.get("candidate", {"interpretation": "r", "assumptions": [], "sql": "SELECT 1"})
         reply = {"model": "mock", "usage": {"prompt_tokens": 100, "completion_tokens": 20},
@@ -120,6 +121,21 @@ class LiveModeWithMockServer(unittest.TestCase):
             rows = [json.loads(s) for s in ev.read_text(encoding="utf8").splitlines()]
             self.assertEqual(len(rows), 5)
             run("experiments/report.py", str(ev), "--k", "4", "--out", str(Path(tmp) / "m"), env=self.env)
+
+    def test_out_of_range_simulator_choice_is_recorded_not_fatal(self):
+        run("src/fixtures.py")
+        _MockLLM.choice_index = 99  # a provider that ignores the schema bound
+        try:
+            with TemporaryDirectory() as tmp:
+                ev = Path(tmp) / "live.jsonl"
+                run("experiments/collect.py", "--mode", "live", "--data", "data/demo/demo.jsonl",
+                    "--out", str(ev), env=self.env)
+                rows = [json.loads(s) for s in ev.read_text(encoding="utf8").splitlines()]
+                asked = [r for r in rows if r["invalid_choice"] is not None]
+                self.assertTrue(asked and all(r["invalid_choice"] and r["choice"] == -1 for r in asked))
+                run("experiments/report.py", str(ev), "--k", "4", "--out", str(Path(tmp) / "m"), env=self.env)
+        finally:
+            _MockLLM.choice_index = 0
 
     def test_service_failure_raises_clearly(self):
         from models import Chat, Gate

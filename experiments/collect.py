@@ -14,6 +14,7 @@ from agent import context, prepare, options
 from db import equivalent, execute
 from fixtures import Fixed, init, DEMO
 from models import Chat, Choice, Live
+from pydantic import Field, ValidationError, create_model
 
 
 def read_lines(path):
@@ -93,13 +94,25 @@ def collect(row, root, model, user, args):
             if user is None:
                 return next((i for i, o in enumerate(opts) if o["label"] == intent), -1)
             public = [{k: v for k, v in opt.items() if k != "candidate"} for opt in opts]
+            # Bound the index by the number of options so constrained decoding cannot go out of range.
+            bounded = create_model("Choice", __base__=Choice, index=(int, Field(ge=-1, le=len(opts) - 1)))
             return user.call("choose", "Act as the user with the given private intent. Pick the zero-based "
                              "index of the option whose meaning matches your intent, even if it is worded "
                              "differently. Choose -1 only if no option is consistent with your intent. Return JSON.", {
-                             "question": row["question"], "intent": intent, "options": public}, Choice).index
-        chosen, stage["choose"] = measure(pick, user)
-        if not -1 <= chosen < len(opts):
-            raise ValueError("Simulator returned an invalid option index")
+                             "question": row["question"], "intent": intent, "options": public}, bounded).index
+        started, offset = perf_counter(), len(user.events) if user else 0
+        try:
+            chosen, stage["choose"] = measure(pick, user)
+        except ValidationError:
+            chosen = None  # provider ignored the bound; recorded and scored as "no option selected"
+            calls = user.events[offset:] if user else []
+            stage["choose"] = {"seconds": perf_counter() - started, "calls": calls,
+                               "usd": None if not calls or None in [c["usd"] for c in calls] else sum(c["usd"] for c in calls)}
+        if chosen is None or not -1 <= chosen < len(opts):
+            invalid_choice = True
+            chosen = -1
+        else:
+            invalid_choice = False
     hits = [[equivalent(result, g, ordered=g.ordered) for g in gold] for result in trace.results]
     covered = [any(h[j] for h in hits) for j in range(len(gold))]
     def hit(idx):
@@ -115,7 +128,8 @@ def collect(row, root, model, user, args):
             "model": generator.model if generator else "fixed", "user_model": user.model if user else "fixed/unused",
             "previews": not args.no_previews, "status": trace.status, "reason": trace.reason,
             "history": trace.history, "groups": trace.groups, "options": opts, "judge": judgments,
-            "option_hits": [hit(o["candidate"]) for o in opts], "choice": chosen, "default_hit": hit(default), "asked_hit": hit(selected),
+            "option_hits": [hit(o["candidate"]) for o in opts], "choice": chosen,
+            "invalid_choice": invalid_choice if not args.generation_only and trace.groups else None, "default_hit": hit(default), "asked_hit": hit(selected),
             "gold_coverage": sum(covered)/len(covered) if covered else None,
             "target_covered": covered[target] if target is not None else None, "stages": stage}
 
