@@ -1,6 +1,6 @@
 # Experiment log: configuration, development tuning and decisions
 
-This file records how the final configuration was chosen. **Every choice below was made on development data (the five demo items and `data/ambrosia/dev.jsonl`). The test split was not inspected for any decision.**
+This file records how the final configuration was chosen. **Every choice in §1–§5 was made on development data (the five demo items and `data/ambrosia/dev.jsonl`). The test split was not inspected for any decision.**
 
 ## 1. Frozen configuration for the main experiment (Nov 29, 2026)
 
@@ -15,15 +15,16 @@ This file records how the final configuration was chosen. **Every choice below w
 | S4 threshold | **k = 5** (ask unless all 5 candidates agree) | dev, 3 full runs, max mean F1 (§5.6) |
 | Runs | 3 independent runs (`--run 1..3`) | proposal |
 
-Test command (one job per run; `--resume` continues an interrupted file):
+Test command actually used (three runs in one 2-GPU job, chained so that a reclaimed node is followed by a job that resumes; see §6):
 
 ```bash
-for r in 1 2 3; do
-  sbatch hpc/run_live.sbatch experiments/collect.py --mode live --data data/ambrosia/test.jsonl \
-    --icl retrieved --bank data/ambrosia/train_bank.jsonl --gen-style enumerate \
-    --run $r --resume --out runs/test-$r.jsonl
-done
-bash hpc/py.sh experiments/aggregate.py runs/test-{1,2,3}.jsonl --k 5 --out runs/test-agg
+for r in 1 2 3; do echo "experiments/collect.py --mode live --data data/ambrosia/test.jsonl --icl retrieved --bank data/ambrosia/train_bank.jsonl --gen-style enumerate --run $r --resume --out runs/test-$r.jsonl"; done > runs/test.cmds
+j=$(PARALLEL=1 sbatch --parsable hpc/run_live.sbatch --batch runs/test.cmds)
+for i in 1 2; do j=$(PARALLEL=1 sbatch --parsable --dependency=afterany:$j hpc/run_live.sbatch --batch runs/test.cmds); done
+# after all three files have 300 lines (scancel leftover chained jobs):
+bash hpc/py.sh experiments/aggregate.py runs/test-1.jsonl runs/test-2.jsonl runs/test-3.jsonl --k 5 --out runs/test-agg
+for r in 1 2 3; do bash hpc/py.sh experiments/report.py runs/test-$r.jsonl --k 5 --out runs/test-report-$r; done
+bash hpc/py.sh experiments/detection.py runs/test-1.jsonl runs/test-2.jsonl runs/test-3.jsonl --k 5 --out runs/test-detection
 ```
 
 ## 2. Compute
@@ -41,7 +42,7 @@ Observed speed: ~5 min to load both models; 9–14 s per item end to end (40 dev
 | dev | 20 + 20 = 40 | 9 / 5 / 6 | 20 / 20 |
 | test | 150 + 150 = 300 | 55 / 46 / 49 | 150 / 150 |
 
-Each ambiguous question is paired with the human rewrite of one fixed-seed target reading (the clear control and the simulator's intent). AMBROSIA has no unanswerable questions and no ambiguous questions whose readings agree on the data, so `unanswerable_recall` and the agreeing-ambiguity analysis need PRACTIQ (status: §7).
+Each ambiguous question is paired with the human rewrite of one fixed-seed target reading (the clear control and the simulator's intent). AMBROSIA has no unanswerable questions and no ambiguous questions whose readings agree on the data, so `unanswerable_recall` and the agreeing-ambiguity analysis need PRACTIQ (status: §8).
 
 ## 4. Rules followed
 
@@ -114,10 +115,64 @@ Selected **k = 5** by the pre-set rule. k = 4 is within noise and asks less; the
 
 - Cloud jobs were cancelled before starting or stopped mid-run; added `--batch` (several commands per job, models load once; PR #6) and `--resume` (continue an interrupted output with identical settings; PR #7).
 - Dev run 1 stopped at `ambrosia-18-amb`: Phi-4 returned an option index past the end of the list. The choice schema is now bounded by the number of options, and an invalid choice is recorded (`invalid_choice`) and scored as "no option selected" instead of stopping the run (PR #8). The first 34 items of that run were collected before the fix and contain no invalid choice; the remaining 6 were collected after it with `--resume`.
+- Test runs (Nov 29): every GPU job was cancelled by the system (`CANCELLED by 0`) 20–26 minutes after the models finished loading, consistent with the Cloud Bursting rule that reclaims instances with low GPU utilization (the agent sends one request at a time, and the simulator GPU is idle most of the time). Running the three runs concurrently in one job (`PARALLEL=1`, PR #10) tripled throughput (~87 items per run per job instead of ~70 for all three) and a dependency chain of jobs resumed after each reclaim. One submission was held by the scheduler (`user env retrieval failed requeued held`) and was cancelled and resubmitted. Each reclaim loses at most the item in progress, which `--resume` discards and redoes; all three test files have 300 unique ids and no invalid simulator choices.
 - The Slurm controller was unreachable for several hours in the early morning of Nov 29 (job submission failed from about 01:00 ET); no data was affected.
 
-## 7. Open items
+## 7. Test results (AMBROSIA test, 150 pairs = 300 items, k = 5, 3 runs, Nov 29)
 
-- PRACTIQ: generation pipeline being connected to the HPC-served model (Yushu). Go/no-go on Nov 30 from a 30-item sample. If it goes ahead, its hyperparameters are re-tuned on a PRACTIQ dev split; the AMBROSIA-tuned configuration is also reported on PRACTIQ test as a transfer result.
-- Ablations on test after the main runs: N ∈ {3, 5, 8}, repair rounds ∈ {0, 1, 2}, previews off.
+Frozen configuration from §1; nothing was changed after seeing test. Data checks: 300 rows and 300 unique ids per run, 0 invalid simulator choices.
+
+### 7.1 Main table (mean ± sd over 3 runs; `runs/test-agg/across_runs.csv`)
+
+| Strategy | EX | Precision | Recall | F1 | Ask rate | Unnecessary on clear |
+| --- | --- | --- | --- | --- | --- | --- |
+| S0 never ask | 0.508 ± 0.002 | — | 0 | 0 | 0 | 0 |
+| S1 always ask | 0.518 ± 0.002 | 0.498 ± 0.005 | 0.922 ± 0.017 | 0.647 ± 0.009 | 0.926 | 0.929 |
+| S2 self-judgment | 0.502 ± 0.002 | 0.508 ± 0.008 | 0.622 ± 0.017 | 0.559 ± 0.012 | 0.612 | 0.602 |
+| S3 taxonomy | 0.510 ± 0.006 | 0.548 ± 0.009 | 0.529 ± 0.017 | 0.538 ± 0.012 | 0.482 | 0.436 |
+| **S4 execution disagreement** | **0.522 ± 0.004** | 0.570 ± 0.033 | 0.562 ± 0.034 | 0.566 ± 0.033 | 0.493 | 0.424 |
+| S5-AND (S3 and S4) | 0.514 ± 0.008 | **0.609 ± 0.031** | 0.329 ± 0.021 | 0.427 ± 0.024 | 0.270 | **0.211** |
+| S5-OR (S3 or S4) | 0.518 ± 0.002 | 0.540 ± 0.019 | 0.762 ± 0.030 | 0.632 ± 0.022 | 0.706 | 0.649 |
+| Oracle-ask | 0.534 ± 0.004 | 1.000 | 0.922 ± 0.017 | 0.959 ± 0.009 | 0.461 | 0 |
+
+Coverage (share of an item's gold readings whose result is produced by at least one surviving candidate) is 0.563 ± 0.009 for every strategy, since strategies share candidates. Recall is capped at 0.922 (Oracle-ask and S1) because about 8% of items have no surviving candidate to build options from.
+
+### 7.2 Significance of EX differences (`runs/test-report-r/`)
+
+- McNemar with Holm correction, run 1: no pair differs (all `p_holm` = 1.0). Discordant counts are small, e.g. S0 vs S4: 7 vs 10 items; S2 vs S4: 1 vs 6 (uncorrected p = 0.125).
+- 95% database-cluster bootstrap CI of the EX gain over S0: every strategy's interval contains 0 in all three runs (S4: [−0.013, 0.036], [−0.010, 0.049], [−0.010, 0.040]).
+- Conclusion: EX differences between strategies are within noise on 300 items. The report must not claim an EX improvement.
+
+### 7.3 Error decomposition (run 1, 300 items; `outcomes.csv`)
+
+| Outcome | S0 | S4 | Oracle-ask |
+| --- | --- | --- | --- |
+| correct | 153 | 156 | 161 |
+| target result missing from all candidates | 105 | 105 | 105 |
+| no usable candidate | 12 | 12 | 12 |
+| answerable question refused by gate | 12 | 12 | 12 |
+| did not ask, largest cluster wrong | 18 | — | 3 |
+| asked, simulator chose a wrong result | — | 14 | 7 |
+| asked, simulator chose nothing | — | 1 | — |
+
+- 129 of 300 items (43%) cannot be fixed by any asking policy: the intended result is not among the candidates (35%), or no candidate survived / the gate refused (8%).
+- The room that asking can address is the 18 items S0 gets wrong by picking the largest cluster. Oracle-ask recovers 15 of them but loses 7 to simulator mistakes: net +8 items (+2.6 points EX).
+- Asking has a cost: S4 asks on 42% of clear questions and the simulated user then picks a wrong option in 14 items, twice as often as under Oracle-ask.
+
+### 7.4 Interpretation for the report
+
+1. **Decision quality (primary finding).** Among strategies that make a decision, execution disagreement (S4) has the highest precision of those with recall above 0.5 and the fewest unnecessary questions; LLM self-judgment (S2) is close to chance precision (0.508 at a 50% ambiguous share) and asks on 60% of clear questions. S5-AND and S5-OR mark the two ends of the precision–recall trade-off. Whether the S4–S2 precision gap is beyond noise is tested by `experiments/detection.py` (paired bootstrap over databases, pooled over runs); fill in §7.5 before stating it as a result.
+2. **F1 favors always-ask on this benchmark by construction.** Every ambiguous question has a clear rewrite, so the ambiguous share is exactly 50% and always-ask scores F1 ≈ 0.667. F1 therefore cannot rank strategies here alone; precision and unnecessary asks on clear questions carry the user cost. The prevalence-reweighted analysis (§7.5) shows how the ranking changes at realistic ambiguous shares; it is secondary and does not replace the benchmark numbers.
+3. **End-to-end headroom is bounded by generation.** Even perfect asking adds 2.6 EX points because the intended result is missing from the candidates in 35% of items (and only 56% of gold readings are reproduced by any candidate). The N ablation (N ∈ {3, 5, 8}) tests this directly: if larger N raises coverage, the EX gain from asking should grow.
+4. **Dev → test.** S4 F1 fell from 0.61 (dev) to 0.57 (test) with larger run-to-run variance (sd 0.033); k was not re-tuned.
+
+### 7.5 Detection-metric uncertainty and prevalence reweighting
+
+To fill from `runs/test-detection/` (`detection_ci.csv`, `detection_diff_vs_ref.csv`, `prevalence.csv`).
+
+## 8. Open items
+
+- PRACTIQ (Yushu): decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
+- Ablations on test: N ∈ {3, 5, 8}, repair rounds ∈ {0, 1, 2}, previews off (each 3 runs, `PARALLEL=1` chained jobs).
+- Detection-metric CIs and prevalence analysis: run `experiments/detection.py` and fill §7.5.
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.
