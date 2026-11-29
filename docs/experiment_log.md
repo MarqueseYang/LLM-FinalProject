@@ -114,7 +114,7 @@ Selected **k = 5** by the pre-set rule. k = 4 is within noise and asks less; the
 
 - Cloud jobs were cancelled before starting or stopped mid-run; added `--batch` (several commands per job, models load once; PR #6) and `--resume` (continue an interrupted output with identical settings; PR #7).
 - Dev run 1 stopped at `ambrosia-18-amb`: Phi-4 returned an option index past the end of the list. The choice schema is now bounded by the number of options, and an invalid choice is recorded (`invalid_choice`) and scored as "no option selected" instead of stopping the run (PR #8). The first 34 items of that run were collected before the fix and contain no invalid choice; the remaining 6 were collected after it with `--resume`.
-- The Slurm controller was unreachable for ~9 hours on Nov 29; no data was affected.
+- The Slurm controller was unreachable for several hours in the early morning of Nov 29 (job submission failed from about 01:00 ET); no data was affected.
 
 ## 7. Open items
 
