@@ -16,7 +16,7 @@
 #
 # Generation-only runs (ICL pilot) need no simulator: run them on the 1-GPU partition, which
 # usually starts sooner:
-#   SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 hpc/run_live.sbatch --batch runs/icl.cmds
+#   SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 -c 8 --mem=64G hpc/run_live.sbatch --batch runs/icl.cmds
 # Add --resume to collect.py commands so a rerun continues an interrupted output file.
 #
 # Models can be overridden at submit time, e.g.

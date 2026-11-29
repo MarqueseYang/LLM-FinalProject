@@ -81,7 +81,7 @@ sbatch hpc/run_live.sbatch --batch runs/icl.cmds
 Cloud nodes can be cancelled or stopped mid-run. With `--resume`, resubmitting the same command file continues each output where it stopped (finished files are skipped, a half-written last line is dropped; different settings are refused). Generation-only runs need no simulator and fit the 1-GPU partition, which is usually scheduled sooner:
 
 ```bash
-SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 hpc/run_live.sbatch --batch runs/icl.cmds
+SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 -c 8 --mem=64G hpc/run_live.sbatch --batch runs/icl.cmds
 ```
 
 `sbatch` prints the job number. Then:
