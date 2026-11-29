@@ -13,6 +13,8 @@
 # cloud partition will not start many jobs at once): put one command per line in a file and run
 #   sbatch hpc/run_live.sbatch --batch runs/icl.cmds
 # Lines are run in order; a failing line is reported and the next one still runs.
+# PARALLEL=1 runs all lines at the same time against the same two servers (e.g. the three
+# runs of an experiment): about the wall time of one run instead of three.
 #
 # Generation-only runs (ICL pilot) need no simulator: run them on the 1-GPU partition, which
 # usually starts sooner:
@@ -61,7 +63,20 @@ echo "servers ready: $(date)"
 export GEN_BASE_URL=http://localhost:8000/v1 GEN_API_KEY=EMPTY GEN_MODEL
 export SIM_BASE_URL=http://localhost:8001/v1 SIM_API_KEY=EMPTY SIM_MODEL
 
-if [ "$1" = "--batch" ]; then
+if [ "$1" = "--batch" ] && [ "${PARALLEL:-0}" = "1" ]; then
+  # All lines at once against the same servers; vLLM batches the concurrent requests.
+  STATUS=0; PIDS=(); LINES=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    echo "=== $(date +%T) python $line (parallel)"
+    run "cd $REPO && python $line" < /dev/null &
+    PIDS+=($!); LINES+=("$line")
+  done < "$REPO/$2"
+  for i in "${!PIDS[@]}"; do
+    wait "${PIDS[$i]}" || { echo "!!! failed: ${LINES[$i]}"; STATUS=1; }
+  done
+  echo "=== $(date +%T) all parallel commands finished"
+elif [ "$1" = "--batch" ]; then
   STATUS=0
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
