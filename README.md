@@ -42,7 +42,7 @@ We evaluate when clarification helps on [PRACTIQ](https://aclanthology.org/2025.
 ├── tests/               # unit tests, demo smoke tests, live-mode test against a mock LLM server
 ├── data/                # demo databases; see data/README.md for PRACTIQ preparation
 ├── results/             # metrics, figures, evidence files
-├── docs/                # TA feedback and how we addressed it
+├── docs/                # TA feedback, experiment log (frozen config, dev tuning, decisions)
 ├── hpc/                 # NYU HPC setup script, sbatch job, CPU helper (see hpc/README.md)
 ├── requirements.txt
 └── .env.example
