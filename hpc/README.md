@@ -73,9 +73,15 @@ Many runs (e.g. 4 ICL modes × 3 runs): the cloud partition starts only a few 2-
 
 ```bash
 for cfg in zero few retrieved cot; do for r in 1 2 3; do
-  echo "experiments/collect.py --mode live --data data/ambrosia/dev.jsonl --icl $cfg --bank data/ambrosia/train_bank.jsonl --gen-style enumerate --run $r --generation-only --out runs/icl-$cfg-$r.jsonl"
+  echo "experiments/collect.py --mode live --data data/ambrosia/dev.jsonl --icl $cfg --bank data/ambrosia/train_bank.jsonl --gen-style enumerate --run $r --generation-only --resume --out runs/icl-$cfg-$r.jsonl"
 done; done > runs/icl.cmds
 sbatch hpc/run_live.sbatch --batch runs/icl.cmds
+```
+
+Cloud nodes can be cancelled or stopped mid-run. With `--resume`, resubmitting the same command file continues each output where it stopped (finished files are skipped, a half-written last line is dropped; different settings are refused). Generation-only runs need no simulator and fit the 1-GPU partition, which is usually scheduled sooner:
+
+```bash
+SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 hpc/run_live.sbatch --batch runs/icl.cmds
 ```
 
 `sbatch` prints the job number. Then:

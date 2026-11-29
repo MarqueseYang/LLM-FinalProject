@@ -14,6 +14,11 @@
 #   sbatch hpc/run_live.sbatch --batch runs/icl.cmds
 # Lines are run in order; a failing line is reported and the next one still runs.
 #
+# Generation-only runs (ICL pilot) need no simulator: run them on the 1-GPU partition, which
+# usually starts sooner:
+#   SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 hpc/run_live.sbatch --batch runs/icl.cmds
+# Add --resume to collect.py commands so a rerun continues an interrupted output file.
+#
 # Models can be overridden at submit time, e.g.
 #   GEN_MODEL=... SIM_MODEL=... sbatch hpc/run_live.sbatch ...
 #SBATCH --job-name=clarify
@@ -38,13 +43,17 @@ mkdir -p $REPO/runs
 
 run "CUDA_VISIBLE_DEVICES=0 vllm serve $GEN_MODEL --port 8000 --max-model-len 16384 --gpu-memory-utilization 0.90" \
   > $REPO/runs/vllm_gen_$SLURM_JOB_ID.log 2>&1 &
-run "CUDA_VISIBLE_DEVICES=1 vllm serve $SIM_MODEL --port 8001 --max-model-len 8192 --gpu-memory-utilization 0.92" \
-  > $REPO/runs/vllm_sim_$SLURM_JOB_ID.log 2>&1 &
+PORTS=8000
+if [ "$SIM_MODEL" != "none" ]; then
+  run "CUDA_VISIBLE_DEVICES=1 vllm serve $SIM_MODEL --port 8001 --max-model-len 8192 --gpu-memory-utilization 0.92" \
+    > $REPO/runs/vllm_sim_$SLURM_JOB_ID.log 2>&1 &
+  PORTS="8000 8001"
+fi
 
-# Wait up to 15 minutes for both servers.
-for port in 8000 8001; do
+# Wait up to 15 minutes for the servers.
+for port in $PORTS; do
   for i in $(seq 90); do curl -s localhost:$port/v1/models >/dev/null && break; sleep 10; done
-  curl -s localhost:$port/v1/models >/dev/null || { echo "server on $port failed, see runs/vllm_*_$SLURM_JOB_ID.log"; kill %1 %2; exit 1; }
+  curl -s localhost:$port/v1/models >/dev/null || { echo "server on $port failed, see runs/vllm_*_$SLURM_JOB_ID.log"; kill $(jobs -p); exit 1; }
 done
 echo "servers ready: $(date)"
 
@@ -64,7 +73,7 @@ else
   STATUS=$?
 fi
 
-kill %1 %2
+kill $(jobs -p)
 wait
 echo "done: $(date), exit $STATUS"
 exit $STATUS

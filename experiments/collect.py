@@ -134,6 +134,9 @@ if __name__ == "__main__":
     p.add_argument("--bank", type=Path)
     p.add_argument("--no-previews", action="store_true")
     p.add_argument("--generation-only", action="store_true", help="ICL pilot: score S0 and skip judges + simulator")
+    p.add_argument("--resume", action="store_true",
+                   help="if --out exists from an interrupted run with the same settings, keep its records "
+                        "and collect only the missing items")
     args = p.parse_args()
     if args.mode == "demo":
         if args.data or args.icl != "zero":
@@ -160,8 +163,28 @@ if __name__ == "__main__":
         if {r["db_id"] for r in rows} & {ex["db_id"] for ex in bank}:
             p.error("Example bank and evaluation data overlap by db_id")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("x", encoding="utf8") as f:
+    done = set()
+    if args.resume and args.out.exists():
+        text = args.out.read_text(encoding="utf8")
+        if text and not text.endswith("\n"):  # job killed mid-write: drop the partial last line
+            args.out.write_text(text[:text.rfind("\n") + 1], encoding="utf8")
+        previous = read_lines(args.out)
+        settings = ("mode", "icl", "gen_style", "run", "n", "rounds", "generation_only", "previews", "model", "user_model")
+        current = {"mode": args.mode, "icl": args.icl, "gen_style": args.gen_style, "run": args.run, "n": args.n,
+                   "rounds": args.rounds, "generation_only": args.generation_only, "previews": not args.no_previews,
+                   "model": model.chat.model if args.mode == "live" else "fixed",
+                   "user_model": user.model if user else "fixed/unused"}
+        for e in previous:
+            if any(e.get(k) != current[k] for k in settings):
+                p.error(f"{args.out} was collected with different settings; use a new --out")
+        done = {e["id"] for e in previous}
+        if not done <= {r["id"] for r in rows}:
+            p.error(f"{args.out} contains items that are not in --data")
+        print(f"resuming: {len(done)} of {len(rows)} items already in {args.out}")
+    with args.out.open("a" if done else "x", encoding="utf8") as f:
         for row in rows:
+            if row["id"] in done:
+                continue
             try:
                 evidence = collect(row, args.data.parent, model, user, args)
             except Exception as exc:
