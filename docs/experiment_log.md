@@ -161,18 +161,45 @@ Coverage (share of an item's gold readings whose result is produced by at least 
 
 ### 7.4 Interpretation for the report
 
-1. **Decision quality (primary finding).** Among strategies that make a decision, execution disagreement (S4) has the highest precision of those with recall above 0.5 and the fewest unnecessary questions; LLM self-judgment (S2) is close to chance precision (0.508 at a 50% ambiguous share) and asks on 60% of clear questions. S5-AND and S5-OR mark the two ends of the precision–recall trade-off. Whether the S4–S2 precision gap is beyond noise is tested by `experiments/detection.py` (paired bootstrap over databases, pooled over runs); fill in §7.5 before stating it as a result.
+1. **Decision quality (primary finding).** Among strategies that make a decision, execution disagreement (S4) has the highest precision of those with recall above 0.5 and the fewest unnecessary questions; LLM self-judgment (S2) is close to chance precision (0.508 at a 50% ambiguous share) and asks on 60% of clear questions. S5-AND and S5-OR mark the two ends of the precision–recall trade-off. The S4–S2 gaps in precision (+6.2 points) and unnecessary asks (−17.8 points) exclude 0 in the paired bootstrap (§7.5); S4 and S3 are not distinguishable.
 2. **F1 favors always-ask on this benchmark by construction.** Every ambiguous question has a clear rewrite, so the ambiguous share is exactly 50% and always-ask scores F1 ≈ 0.667. F1 therefore cannot rank strategies here alone; precision and unnecessary asks on clear questions carry the user cost. The prevalence-reweighted analysis (§7.5) shows how the ranking changes at realistic ambiguous shares; it is secondary and does not replace the benchmark numbers.
 3. **End-to-end headroom is bounded by generation.** Even perfect asking adds 2.6 EX points because the intended result is missing from the candidates in 35% of items (and only 56% of gold readings are reproduced by any candidate). The N ablation (N ∈ {3, 5, 8}) tests this directly: if larger N raises coverage, the EX gain from asking should grow.
 4. **Dev → test.** S4 F1 fell from 0.61 (dev) to 0.57 (test) with larger run-to-run variance (sd 0.033); k was not re-tuned.
 
 ### 7.5 Detection-metric uncertainty and prevalence reweighting
 
-To fill from `runs/test-detection/` (`detection_ci.csv`, `detection_diff_vs_ref.csv`, `prevalence.csv`).
+From `experiments/detection.py` (`runs/test-detection/`): 2,000 paired bootstrap resamples of databases, the same resample for every run and strategy; metrics computed per run and averaged over the 3 runs. CIs are 95% and not corrected for multiple comparisons.
+
+**S4 minus each strategy** (bold = CI excludes 0)
+
+| vs | Precision | Unnecessary on clear | F1 |
+| --- | --- | --- | --- |
+| S1 | **+0.072 [0.033, 0.114]** | **−0.504 [−0.566, −0.447]** | **−0.081 [−0.126, −0.038]** |
+| S2 | **+0.062 [0.012, 0.113]** | **−0.178 [−0.266, −0.091]** | +0.007 [−0.059, 0.072] |
+| S3 | +0.022 [−0.035, 0.079] | −0.011 [−0.105, 0.088] | +0.028 [−0.037, 0.095] |
+| S5-AND | −0.039 [−0.093, 0.012] | **+0.213 [0.158, 0.271]** | **+0.139 [0.085, 0.200]** |
+| S5-OR | +0.030 [−0.002, 0.061] | **−0.224 [−0.281, −0.167]** | **−0.066 [−0.104, −0.031]** |
+
+- **S4 vs LLM self-judgment (S2):** at about the same F1, S4 is more precise (+6.2 points) and asks on 17.8 points fewer clear questions; both intervals exclude 0. This is the decision-quality result the report can state, with the caveat that the precision interval's lower end (0.012) is close to 0 and would not survive a Bonferroni correction over the five comparisons.
+- **S4 vs taxonomy prompting (S3):** no detectable difference on any metric.
+- **S1 and S5-OR** have higher F1 at the benchmark's 50% ambiguous share only by asking far more often on clear questions (+50 and +22 points).
+- **S5-AND** is the most conservative policy: fewest unnecessary questions (0.211) at a large recall cost.
+
+**Prevalence reweighting (secondary).** F1 if ambiguous questions were a share π of traffic (95% CI):
+
+| Strategy | π = 0.1 | π = 0.2 | π = 0.3 | π = 0.5 (benchmark) |
+| --- | --- | --- | --- | --- |
+| S1 always ask | 0.179 [0.175, 0.184] | 0.327 [0.319, 0.334] | 0.451 [0.441, 0.460] | **0.647** |
+| S2 | 0.177 [0.158, 0.195] | 0.309 [0.279, 0.337] | 0.411 [0.374, 0.444] | 0.559 |
+| S3 | 0.194 [0.169, 0.221] | 0.323 [0.286, 0.360] | 0.416 [0.372, 0.457] | 0.538 |
+| S4 | **0.210** [0.184, 0.241] | **0.346** [0.309, 0.386] | 0.441 [0.400, 0.485] | 0.566 |
+| S5-AND | 0.204 [0.169, 0.246] | 0.303 [0.256, 0.352] | 0.361 [0.306, 0.414] | 0.427 |
+| S5-OR | 0.201 [0.182, 0.221] | 0.350 [0.323, 0.380] | **0.465** [0.434, 0.498] | 0.632 |
+
+Always-ask's F1 advantage is an artifact of the 50% share: at π ≤ 0.2 it falls to the level of S2 and below S4, S5-OR and (at 0.1) S5-AND. At realistic shares no single strategy is clearly best (intervals overlap); the policies that use execution disagreement (S4, S5-OR, S5-AND) are at or near the top at every π below 0.5. Point differences between strategies under reweighting are not separately tested.
 
 ## 8. Open items
 
 - PRACTIQ (Yushu): decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
 - Ablations on test: N ∈ {3, 5, 8}, repair rounds ∈ {0, 1, 2}, previews off (each 3 runs, `PARALLEL=1` chained jobs).
-- Detection-metric CIs and prevalence analysis: run `experiments/detection.py` and fill §7.5.
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.
