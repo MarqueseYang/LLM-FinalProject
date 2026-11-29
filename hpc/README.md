@@ -84,6 +84,15 @@ Cloud nodes can be cancelled or stopped mid-run. With `--resume`, resubmitting t
 SIM_MODEL=none sbatch -p c12m85-a100-1 --gres=gpu:1 -c 8 --mem=64G hpc/run_live.sbatch --batch runs/icl.cmds
 ```
 
+Several independent runs of one experiment (e.g. the three test runs) can share one 2-GPU job and run **at the same time** against the same servers; vLLM batches their requests, so the job takes about as long as a single run:
+
+```bash
+for r in 1 2 3; do
+  echo "experiments/collect.py --mode live --data data/ambrosia/test.jsonl --icl retrieved --bank data/ambrosia/train_bank.jsonl --gen-style enumerate --run $r --resume --out runs/test-$r.jsonl"
+done > runs/test.cmds
+PARALLEL=1 sbatch hpc/run_live.sbatch --batch runs/test.cmds
+```
+
 `sbatch` prints the job number. Then:
 
 ```bash
