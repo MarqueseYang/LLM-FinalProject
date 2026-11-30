@@ -198,8 +198,40 @@ From `experiments/detection.py` (`runs/test-detection/`): 2,000 paired bootstrap
 
 Always-ask's F1 advantage is an artifact of the 50% share: at π ≤ 0.2 it falls to the level of S2 and below S4, S5-OR and (at 0.1) S5-AND. At realistic shares no single strategy is clearly best (intervals overlap); the policies that use execution disagreement (S4, S5-OR, S5-AND) are at or near the top at every π below 0.5. Point differences between strategies under reweighting are not separately tested.
 
+### 7.6 Ablations on test (3 runs each, Nov 29; `runs/abl-agg/all.csv`)
+
+One setting changed at a time from the main configuration (N = 5, 2 repair rounds, previews on). S4 uses k = N (ask unless every candidate agrees), the same rule as k = 5 at N = 5. Ablations describe sensitivity; the main configuration was not re-chosen from them.
+
+EX (mean over 3 runs; sd 0.002–0.016)
+
+| Config | S0 | S2 | S3 | S4 | S5-AND | S5-OR | Oracle-ask |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| main (N5, R2) | 0.508 | 0.502 | 0.510 | 0.522 | 0.514 | 0.518 | 0.534 |
+| N = 3 | 0.507 | 0.514 | 0.513 | 0.527 | 0.516 | 0.524 | 0.533 |
+| N = 8 | 0.494 | 0.491 | 0.491 | 0.514 | 0.503 | 0.502 | 0.520 |
+| 0 repair rounds | 0.504 | 0.500 | 0.502 | 0.520 | 0.509 | 0.513 | 0.532 |
+| 1 repair round | 0.509 | 0.510 | 0.512 | 0.528 | 0.517 | 0.523 | 0.537 |
+| no result previews | 0.509 | 0.512 | 0.513 | 0.531 | 0.518 | 0.527 | 0.538 |
+
+S4 detection and candidate quality
+
+| Config | k | Coverage | Precision | Recall | F1 (± sd) | Ask rate | Unnecessary on clear | Generation failures |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| main (N5, R2) | 5 | 0.563 | 0.570 | 0.562 | 0.566 ± 0.033 | 0.493 | 0.424 | 0.034 |
+| N = 3 | 3 | 0.556 | 0.581 | 0.656 | 0.616 ± 0.031 | 0.564 | 0.473 | 0.046 |
+| N = 8 | 8 | 0.540 | 0.563 | 0.400 | 0.468 ± 0.018 | 0.356 | 0.311 | 0.049 |
+| 0 repair rounds | 5 | 0.558 | 0.564 | 0.556 | 0.560 ± 0.035 | 0.492 | 0.429 | 0.048 |
+| 1 repair round | 5 | 0.565 | 0.565 | 0.560 | 0.562 ± 0.034 | 0.496 | 0.431 | 0.036 |
+| no result previews | 5 | 0.565 | 0.566 | 0.553 | 0.560 ± 0.036 | 0.489 | 0.424 | 0.037 |
+
+Findings:
+- **More candidates do not raise coverage.** Coverage is 0.556 / 0.563 / 0.540 at N = 3 / 5 / 8. The expectation in §7.4 (larger N → higher coverage → more room for asking) is not supported: the headroom limit comes from the generator's ability to produce the intended reading, not from the sampling budget. N = 8 is worse on every strategy's EX (about 1–1.5 points, at the edge of run-to-run noise, sd up to 0.016) and on generation failures; all candidates come from one structured call, and asking for eight lowers their quality. At N = 8, S4 asks less (0.356), which means the eight candidates agree more often than five do; the cause is not yet diagnosed (open item).
+- **N = 3 is as good as N = 5** on EX and coverage and gives S4 a higher F1 (0.616), with more questions on clear items (0.473). It is cheaper; the main configuration stays N = 5 because it was fixed before test.
+- **Repair rounds barely matter**: coverage and EX move by under one point from 0 to 2 rounds; repair mainly rescues failed generations (failures 0.048 → 0.034).
+- **Result previews in the options do not help the simulated user** (EX within noise without them). A simulated user reads the reading labels; human users may rely on previews more, which this setup cannot test.
+
 ## 8. Open items
 
 - PRACTIQ (Yushu): decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
-- Ablations on test: N ∈ {3, 5, 8}, repair rounds ∈ {0, 1, 2}, previews off (each 3 runs, `PARALLEL=1` chained jobs).
+- Ablations: done (§7.6). Open: why eight candidates agree more often than five (inspect candidate counts and cluster sizes per item at N = 5 vs 8).
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.
