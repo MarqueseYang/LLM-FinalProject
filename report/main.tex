@@ -1,0 +1,219 @@
+% Final report, CSCI-GA 3033-091 (Fall 2026). IEEE conference template, default layout (per course guidance).
+% Build on Overleaf (IEEEtran is preinstalled) or locally: latexmk -pdf main.tex
+% Figures: bash hpc/py.sh experiments/paper_figures.py --runs runs --out report/figures
+% Every number below comes from docs/experiment_log.md (section given in comments). \todo{} marks open items.
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Clarify Before You Query: When Should a Text-to-SQL Agent Ask?}
+
+\author{\IEEEauthorblockN{Qikai Yang}
+\IEEEauthorblockA{New York University\\qy1166@nyu.edu}
+\and
+\IEEEauthorblockN{Yushu Liu}
+\IEEEauthorblockA{New York University\\yl13841@nyu.edu}}
+
+\maketitle
+
+\begin{abstract}
+Database questions are often ambiguous, and a text-to-SQL system that silently picks one reading returns a confident but wrong answer. We study \emph{when} an LLM agent should ask a clarifying question instead. We compare six decision strategies, from never or always asking to LLM self-judgment, taxonomy prompting, and \emph{execution disagreement} (ask when sampled SQL candidates return different results), against an oracle, with open models served on course GPUs and a simulated user. On 300 paired ambiguous/clear questions from AMBROSIA (3 runs), execution disagreement asks more precisely than LLM self-judgment (+6.2 points precision, 95\% CI [1.2, 11.3]) and asks 17.8 points fewer unnecessary questions on clear inputs [9.1, 26.6], but no strategy changes end-to-end execution accuracy beyond noise; even an oracle adds only 2.6 points. Error analysis and ablations locate the limit in candidate generation: the intended result is produced for 72\% of clear questions but only 43\% of their ambiguous counterparts, and neither more samples nor reading-by-reading generation closes this gap.
+\end{abstract}
+
+\section{Introduction}
+Natural-language interfaces to databases let non-experts query data, but real questions are underspecified. ``Show the halls and baggage areas with a capacity of 500'' may restrict both entities or only the second; ``large loans'' needs a threshold the user never stated. Text-to-SQL systems trained and evaluated on clean benchmarks such as Spider~\cite{yu2018spider} pick one reading without telling the user, and a wrong but executable query is worse than no answer because it looks correct.
+
+A system can respond to ambiguity in two ways: answer with its best guess, or ask. Asking always is safe but costs the user a turn on every question, most of which are clear; never asking is fast but silently wrong on ambiguous ones. The question we study is the decision in between.
+
+\textbf{Research questions.}
+\begin{itemize}
+\item \textbf{RQ1} (decision quality). Which signal best identifies the questions that need clarification: the LLM's own judgment, a prompt that lists ambiguity types, or disagreement among the results of sampled SQL candidates?
+\item \textbf{RQ2} (end-to-end value). Does asking at the chosen moments improve execution accuracy over never asking, and at what cost in unnecessary questions?
+\item \textbf{RQ3} (limits). What bounds the benefit of asking?
+\end{itemize}
+\textbf{Hypotheses.} H1: execution disagreement is a more precise signal than self-judgment, because it measures what the readings actually do on the data. H2: asking improves accuracy on ambiguous questions without hurting clear ones.
+
+\textbf{Contributions.} (1) A controlled comparison of six asking strategies and an oracle under one pipeline, with paired significance tests and run-to-run variance. (2) Evidence that execution disagreement is the more precise and less intrusive signal (H1 supported), while asking does not measurably change accuracy (H2 not supported). (3) An error decomposition and two follow-up experiments showing that the limit is the generator's failure to produce alternative readings, not the decision rule or the sampling budget. (4) A reproducible open-model setup on course compute, with code, tests and a demo.
+
+\section{Related Work}
+\textbf{Ambiguity in text-to-SQL.} AmbiQT~\cite{bhaskar2023ambiqt} showed that parsers concentrate on one reading of ambiguous questions and proposed generating diverse SQL. AMBROSIA~\cite{saparina2024ambrosia} provides scope, attachment and vagueness ambiguity with human interpretations and databases built so that the readings return different results; its authors found that strong LLMs rarely recognise the ambiguity. PRACTIQ~\cite{dong2025practiq} adds schema-level ambiguity and unanswerable questions in a conversational setting with a clarification turn. These benchmarks measure whether a model \emph{can} produce all readings; we measure \emph{whether and when to ask}, and how much the answer to that question matters end to end.
+
+\textbf{Generating interpretations.} Saparina and Lapata~\cite{saparina2025disambiguate} report that LLMs systematically default to a preferred interpretation and recover missing ones with a separately trained infilling model. Our negative result for prompting one model to list readings first (\S\ref{sec:followups}) is consistent with their motivation: without a model trained for this, listing readings does not add the missing ones.
+
+\textbf{Clarification questions.} Work on open-domain QA~\cite{min2020ambigqa} and on asking good questions~\cite{rao2018learning} treats clarification as generating a useful question. We hold the question format fixed (a choice among result-backed readings) and vary only the decision to ask.
+
+\textbf{Sampling and execution consistency.} Self-consistency~\cite{wang2023selfconsistency} and execution-based selection~\cite{shi2022mbrexec} use agreement among samples to choose an answer. We use the same signal in reverse: \emph{dis}agreement among executed candidates as evidence that the question admits several readings. A known weakness, which our results quantify, is that agreement can come from the sampler collapsing onto one reading rather than from the question being clear.
+
+\section{Method}
+\subsection{Agent pipeline}
+For each question the agent (i) runs an \emph{answerability gate} that rejects questions the schema cannot answer; (ii) generates $N{=}5$ SQL candidates in one structured call, each labelled with the reading it implements, with retrieved few-shot examples and a schema summary that lists low-cardinality column values and numeric ranges; (iii) executes each candidate, repairing errors, empty results and all-zero aggregates for up to two rounds; (iv) drops candidates a verifier judges inconsistent with the question; and (v) clusters the surviving candidates by execution result. The largest cluster is the default answer. When the agent asks, each cluster becomes an option (reading label plus a result preview), and the user picks one or none.
+
+\subsection{Decision strategies}
+\begin{itemize}
+\item \textbf{S0} never asks; \textbf{S1} always asks (when at least one candidate survives).
+\item \textbf{S2} self-judgment: the generator decides whether to ask from the question and schema.
+\item \textbf{S3} taxonomy prompting: as S2, with a checklist of ambiguity types (scope, attachment, vague terms, ambiguous column or value, time range, aggregation).
+\item \textbf{S4} execution disagreement: ask if the largest result cluster has fewer than $k$ of the $N$ candidates ($k{=}N$: ask unless all candidates agree).
+\item \textbf{S5-AND / S5-OR}: ask if S3 \emph{and} / \emph{or} S4 would ask.
+\item \textbf{Oracle-ask}: asks exactly on ambiguous questions (upper bound for the decision).
+\end{itemize}
+All strategies share the same candidates in a run, so differences come only from the decision.
+
+\subsection{Simulated user}
+A second model plays the user. It receives the question, the private intended reading (AMBROSIA's human rewrite) and the options, and returns the index of the matching option or $-1$. The output is constrained to the valid index range.
+
+\section{Experimental Setup}
+\subsection{Data}
+\textbf{AMBROSIA} (main). From the official test split we keep ambiguous questions whose interpretation rewrites match a gold reading (all 1{,}149 qualified) and pair each with the rewrite of one fixed-seed target reading, which serves both as a clear control question and as the simulator's intent. Sampling is by database and by whole pair, stratified by ambiguity type: dev 20 pairs (40 items), test 150 pairs (300 items; 55 scope, 46 attachment, 49 vague). Every test ambiguous question has readings that return different results. The few-shot bank comes from AMBROSIA's example split, with databases disjoint from dev and test. Per the authors' request, the data are not redistributed in our repository.
+
+\textbf{PRACTIQ} (transfer). 80 reviewed items built from PRACTIQ's categories on Spider databases: 30 ambiguous (column and value ambiguity), 20 clear, 30 unanswerable (mostly missing columns), evaluated with the frozen AMBROSIA configuration and a Spider-train few-shot bank. \todo{results, \S\ref{sec:practiq}}
+
+\subsection{Models and compute}
+Generator, gate, verifier and S2/S3 judge: Qwen2.5-Coder-32B-Instruct~\cite{hui2024qwencoder}, 4-bit AWQ~\cite{lin2024awq}. Simulated user: Phi-4 (14B)~\cite{abdin2024phi4}, a different model family to avoid self-agreement. Both are served with vLLM~\cite{kwon2023vllm} on NYU HPC Cloud Bursting (two NVIDIA A100 40\,GB per job, one model per GPU), as required by the course (no paid APIs). Candidate generation samples at temperature 0.7 with the run id as seed; every judgment uses temperature 0 and JSON-schema constrained decoding.
+
+\subsection{Development protocol}
+All choices were made on dev, with fixed selection rules, before test was run (Table~\ref{tab:dev}). Pilot failures on dev led to prompt fixes (the gate wrongly refused vague and set-logic questions; candidates invented category values and off-scale thresholds; candidates collapsed onto one reading, fixed by asking the generator to spread candidates across readings). Retrieved few-shot examples beat zero-shot, fixed few-shot and chain-of-thought (S0 EX $0.667\pm0.014$ vs.\ $0.608$, $0.608$, $0.642$). The S4 threshold was chosen by maximum mean dev F1 ($k{=}5$, F1 $0.61\pm0.07$; $k{=}4$ was within noise). We found and fixed one confound: vLLM's fixed default seed made repeated runs identical, so all multi-run results use per-run seeds.
+
+\begin{table}[t]
+\caption{Frozen configuration, chosen on dev.}
+\label{tab:dev}
+\centering\footnotesize
+\begin{tabular}{@{}lp{0.62\columnwidth}@{}}
+\toprule
+Setting & Value (how chosen) \\
+\midrule
+$N$ / repair rounds & 5 / 2 (proposal defaults) \\
+Few-shot mode & retrieved (best dev S0 EX, 3 runs) \\
+Generation prompt & spread candidates across readings (dev pilot) \\
+Simulated user & Phi-4 (Mistral-7B rejected matching options) \\
+S4 threshold & $k{=}5$ (max mean dev F1, 3 runs) \\
+Runs & 3 independent (seeds 1--3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics and statistics}
+\textbf{Execution accuracy (EX)}: the returned result (default or user-selected) equals the intended reading's result. \textbf{Decision metrics} on labelled items: precision and recall of asking on ambiguous questions, F1, ask rate, and \textbf{unnecessary asks} (share of clear questions on which the agent asks). \textbf{Coverage}: share of an item's gold readings produced by at least one surviving candidate. We report means $\pm$ standard deviations over 3 runs; McNemar tests~\cite{mcnemar1947} with Holm correction for EX; and 95\% bootstrap intervals~\cite{efron1993bootstrap} that resample databases (paired across strategies and runs) for EX gains and decision-metric differences.
+
+\section{Results}
+\subsection{Main comparison}
+Table~\ref{tab:main} gives the test results. Always asking (S1) has the highest F1, but this is a property of the benchmark: every ambiguous question has a clear twin, so half the items are ambiguous and always asking scores F1 $\approx 2/3$ by construction. We therefore read F1 together with precision and unnecessary asks, which carry the user's cost.
+
+\begin{table*}[t]
+\caption{AMBROSIA test, 300 items (150 ambiguous + 150 clear), mean $\pm$ sd over 3 runs. ``Unnec.'' = share of clear questions on which the agent asks. Coverage is 0.563 for all strategies (shared candidates).}
+\label{tab:main}
+\centering\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Strategy & EX & Precision & Recall & F1 & Ask rate & Unnec. \\
+\midrule
+S0 never ask & $0.508\pm.002$ & -- & 0 & 0 & 0 & 0 \\
+S1 always ask & $0.518\pm.002$ & $0.498\pm.005$ & $\mathbf{0.922}\pm.017$ & $\mathbf{0.647}\pm.009$ & 0.926 & 0.929 \\
+S2 self-judgment & $0.502\pm.002$ & $0.508\pm.008$ & $0.622\pm.017$ & $0.559\pm.012$ & 0.612 & 0.602 \\
+S3 taxonomy & $0.510\pm.006$ & $0.548\pm.009$ & $0.529\pm.017$ & $0.538\pm.012$ & 0.482 & 0.436 \\
+S4 exec.\ disagreement & $\mathbf{0.522}\pm.004$ & $0.570\pm.033$ & $0.562\pm.034$ & $0.566\pm.033$ & 0.493 & 0.424 \\
+S5-AND & $0.514\pm.008$ & $\mathbf{0.609}\pm.031$ & $0.329\pm.021$ & $0.427\pm.024$ & 0.270 & $\mathbf{0.211}$ \\
+S5-OR & $0.518\pm.002$ & $0.540\pm.019$ & $0.762\pm.030$ & $0.632\pm.022$ & 0.706 & 0.649 \\
+\midrule
+Oracle-ask & $0.534\pm.004$ & 1.000 & $0.922\pm.017$ & $0.959\pm.009$ & 0.461 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{RQ1: execution disagreement asks more precisely than self-judgment.} Figure~\ref{fig:tradeoff} places each strategy by precision and unnecessary asks. Against S2, S4 is 6.2 points more precise (95\% CI [1.2, 11.3]) and asks on 17.8 points fewer clear questions [9.1, 26.6] at about the same F1 (+0.7 [$-5.9$, 7.2]). S2's precision (0.508) is at the chance level for a 50\% ambiguous share. S4 and taxonomy prompting (S3) are not distinguishable on any metric. Combining them moves along the trade-off rather than beyond it: S5-AND asks least (0.211 unnecessary) at a large recall cost; S5-OR recovers recall by asking more. The S4 precision interval would not survive a Bonferroni correction over the five comparisons; the unnecessary-ask difference would.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tradeoff}
+\caption{Precision of asking vs.\ unnecessary questions on clear inputs (test, mean of 3 runs; bars: 95\% database-bootstrap CIs). Dashed: S4 at thresholds $k{=}2..5$. Up and left is better. S1 always ask, S2 self-judgment, S3 taxonomy prompting, S4 execution disagreement, S5 = S3 and/or S4.}
+\label{fig:tradeoff}
+\end{figure}
+
+\textbf{The F1 ranking depends on the ambiguous share.} Reweighting clear items to simulate traffic in which 10--50\% of questions are ambiguous (Fig.~\ref{fig:prevalence}) shows always-asking's F1 lead disappearing below a 30\% share; at 10--20\% S4 has the highest point estimate (0.210 and 0.346 vs.\ 0.179 and 0.327 for S1), with overlapping intervals. This is a secondary analysis; the benchmark numbers in Table~\ref{tab:main} remain the primary result.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{prevalence}
+\caption{F1 of asking if ambiguous questions were a given share of traffic (clear test items reweighted; recall unchanged). Bands: 95\% bootstrap CIs.}
+\label{fig:prevalence}
+\end{figure}
+
+\textbf{RQ2: asking does not measurably change accuracy.} EX ranges from 0.502 to 0.522 across strategies. No pair differs under McNemar with Holm correction, and every strategy's 95\% interval for the EX gain over S0 contains zero in all three runs (S4: $[-0.013, 0.036]$, $[-0.010, 0.049]$, $[-0.010, 0.040]$). Even the oracle gains only 2.6 points. H2 is not supported on this benchmark.
+
+\subsection{Where the errors are}
+Figure~\ref{fig:outcomes} decomposes the outcomes. For 35\% of items the intended result is not among the candidates, and for another 8\% no candidate survives or the gate refuses an answerable question: 43\% of items cannot be fixed by any asking policy. The room that asking can address is the 6\% that S0 answers with the wrong cluster; the oracle recovers most of them but loses about half as many to simulated-user mistakes. Asking also has a cost of its own: under S4 the simulated user picks a wrong option about twice as often as under the oracle, because S4 also asks on clear questions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{outcomes}
+\caption{Outcome of each test item (share of 300, mean of 3 runs).}
+\label{fig:outcomes}
+\end{figure}
+
+\subsection{RQ3: the limit is candidate diversity}
+\label{sec:followups}
+The clear rewrite of each ambiguous question asks for the same intended result, which gives a paired comparison: the intended result is among the candidates for 0.72 of clear rewrites but only 0.43 of their ambiguous originals (runs: 0.72/0.73/0.72 vs.\ 0.42/0.44/0.42). On 51--57\% of ambiguous questions every candidate returns the same result, so S4 has nothing to detect and the unchosen reading, often the intended one, is missing.
+
+\textbf{More samples do not help.} With $N \in \{3, 5, 8\}$ (Table~\ref{tab:ablation}, Fig.~\ref{fig:diversity}) coverage stays at 0.54--0.56 and the number of distinct results per item at about 1.6; at $N{=}8$ candidates agree \emph{more} often on ambiguous questions (0.64 vs.\ 0.56) and accuracy drops by about one point for every strategy. Repair rounds and result previews change EX by under one point.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{diversity}
+\caption{Candidate diversity as $N$ grows (test, mean of 3 runs). Extra candidates mostly repeat readings already present.}
+\label{fig:diversity}
+\end{figure}
+
+\begin{table}[t]
+\caption{Ablations on test (3 runs each). Main: $N{=}5$, 2 repair rounds, previews on; each row changes one setting. S4 uses $k{=}N$.}
+\label{tab:ablation}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Config & Cov. & \multicolumn{3}{c}{EX: S0 / S4 / Oracle} & S4 F1 & S4 Unn. \\
+\midrule
+main &  0.563 & 0.508 & 0.522 & 0.534 & 0.566 & 0.424 \\
+$N{=}3$ & 0.556 & 0.507 & 0.527 & 0.533 & 0.616 & 0.473 \\
+$N{=}8$ & 0.540 & 0.494 & 0.514 & 0.520 & 0.468 & 0.311 \\
+0 repairs & 0.558 & 0.504 & 0.520 & 0.532 & 0.560 & 0.429 \\
+1 repair & 0.565 & 0.509 & 0.528 & 0.537 & 0.562 & 0.431 \\
+no previews & 0.565 & 0.509 & 0.531 & 0.538 & 0.560 & 0.424 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Listing readings first does not help either.} After seeing the test results we registered an exploratory follow-up with a go/no-go rule fixed in advance: generate by first listing readings, then one call per reading, and run it on test only if ambiguous coverage rose by at least 5 points on dev. It fell by 5 points (0.467 $\to$ 0.417, lower in every run), candidates on ambiguous questions agreed more often (0.46 $\to$ 0.71), and clear-question coverage dropped (0.87 $\to$ 0.73). The model listed 1.67 readings for questions that have at least two and invented a second reading for about a quarter of clear questions. We did not iterate on the prompt to avoid tuning on 40 dev items, and did not run it on test.
+
+\subsection{Transfer to PRACTIQ}
+\label{sec:practiq}
+\todo{Results on the 80 PRACTIQ items with the frozen configuration: main table rows for S0/S2/S3/S4/Oracle, unanswerable recall (gate), and whether the S4--S2 ordering holds. Note that all 30 ambiguous items have readings that differ on the data, as in AMBROSIA.}
+
+\section{Discussion}
+\textbf{Implications.} For a deployed text-to-SQL assistant, execution disagreement is a cheap and more precise trigger than asking the model whether it is unsure: it uses candidates the system already produces and needs no extra model call. But better timing alone will not make answers more accurate while the generator rarely produces the reading the user meant. Effort is better spent on recognising alternative readings, for instance a model trained to propose missing interpretations~\cite{saparina2025disambiguate}, than on tuning the asking rule or sampling more.
+
+\textbf{Limitations.} (1) Results come from one generator; a stronger model may produce more diverse candidates and change the ranking. (2) The user is simulated; Phi-4 picks a wrong option on some asked items, and real users may rely on result previews that did not help the simulator. (3) AMBROSIA is balanced and every ambiguous question's readings differ on the data, which favours S4; ambiguity whose readings return the same result is invisible to S4 by design and absent from our test data. (4) 300 items give limited power for EX differences of 2--3 points. (5) The per-reading follow-up was proposed after seeing test results and is reported as exploratory.
+
+\section{Conclusion}
+Execution disagreement is a more precise and less intrusive signal than LLM self-judgment for deciding when to ask, but on AMBROSIA asking does not change end-to-end accuracy, because the intended reading is usually missing from the candidates. Neither more samples nor reading-by-reading generation with the same model closes that gap. Clarification policies and candidate diversity need to be improved together.
+
+\section*{Addressing TA Feedback}
+\todo{Rows 1--2 of docs/TA\_feedback.md (proposal discussion): what was suggested and how it was addressed.} Compute: the TA asked us to use only course HPC (no paid APIs); all experiments use open models on HPC Cloud Bursting, and cost is reported as GPU time rather than USD.
+
+\section*{Team Contributions}
+\todo{One or two sentences per member, e.g. Qikai Yang: agent pipeline, HPC setup, AMBROSIA experiments and analysis; Yushu Liu: PRACTIQ data construction and transfer evaluation, demo. Confirm with each other.}
+
+\section*{Reproducibility}
+Code, prompts, tests, the experiment log and the demo are at \url{https://github.com/MarqueseYang/LLM-FinalProject} \todo{confirm repository visibility and data licences before making it public}. \texttt{docs/experiment\_log.md} records every configuration decision and result in this report.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
