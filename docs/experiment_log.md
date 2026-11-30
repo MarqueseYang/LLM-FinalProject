@@ -225,7 +225,16 @@ S4 detection and candidate quality
 | no result previews | 5 | 0.565 | 0.566 | 0.553 | 0.560 ± 0.036 | 0.489 | 0.424 | 0.037 |
 
 Findings:
-- **More candidates do not raise coverage.** Coverage is 0.556 / 0.563 / 0.540 at N = 3 / 5 / 8. The expectation in §7.4 (larger N → higher coverage → more room for asking) is not supported: the headroom limit comes from the generator's ability to produce the intended reading, not from the sampling budget. N = 8 is worse on every strategy's EX (about 1–1.5 points, at the edge of run-to-run noise, sd up to 0.016) and on generation failures; all candidates come from one structured call, and asking for eight lowers their quality. At N = 8, S4 asks less (0.356), which means the eight candidates agree more often than five do; the cause is not yet diagnosed (open item).
+- **More candidates do not raise coverage.** Coverage is 0.556 / 0.563 / 0.540 at N = 3 / 5 / 8. The expectation in §7.4 (larger N → higher coverage → more room for asking) is not supported: the headroom limit comes from the generator's ability to produce the intended reading, not from the sampling budget. N = 8 is worse on every strategy's EX (about 1–1.5 points, at the edge of run-to-run noise, sd up to 0.016) and on generation failures; all candidates come from one structured call, and asking for eight lowers their quality. At N = 8, S4 asks less (0.356) because the candidates collapse onto one reading more often (diagnostic below).
+- **Candidate diversity does not grow with N** (run 1; surviving = candidates left after verification):
+
+  | N | Surviving per item | Distinct result clusters | All candidates agree | Ambiguous items where all agree |
+  | --- | --- | --- | --- | --- |
+  | 3 | 2.47 | 1.47 | 0.64 | 0.52 |
+  | 5 | 4.24 | 1.61 | 0.66 | 0.56 |
+  | 8 | 7.03 | 1.62 | 0.71 | 0.64 |
+
+  Extra candidates mostly repeat readings already present: the number of distinct results stays near 1.6, and on ambiguous questions the share where every candidate returns the same result rises from 0.52 to 0.64. On more than half of the ambiguous questions S4 therefore has no disagreement to detect, and the unchosen reading (often the intended one) is absent. This is the shared root of S4's recall ceiling and of the coverage ceiling: **the generator's diversity across readings, not the number of samples, limits both**. Natural next steps are one generation call per hypothesised reading, or an explicit interpretation-listing step before SQL.
 - **N = 3 is as good as N = 5** on EX and coverage and gives S4 a higher F1 (0.616), with more questions on clear items (0.473). It is cheaper; the main configuration stays N = 5 because it was fixed before test.
 - **Repair rounds barely matter**: coverage and EX move by under one point from 0 to 2 rounds; repair mainly rescues failed generations (failures 0.048 → 0.034).
 - **Result previews in the options do not help the simulated user** (EX within noise without them). A simulated user reads the reading labels; human users may rely on previews more, which this setup cannot test.
@@ -233,5 +242,5 @@ Findings:
 ## 8. Open items
 
 - PRACTIQ (Yushu): decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
-- Ablations: done (§7.6). Open: why eight candidates agree more often than five (inspect candidate counts and cluster sizes per item at N = 5 vs 8).
+- Ablations: done (§7.6).
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.
