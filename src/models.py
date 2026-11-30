@@ -17,6 +17,14 @@ class Drafts(BaseModel):
     candidates: list[Draft]
 
 
+class Reading(BaseModel):
+    interpretation: str = Field(min_length=1)
+
+
+class Readings(BaseModel):
+    readings: list[Reading] = Field(min_length=1)
+
+
 class Gate(BaseModel):
     answerable: bool
     reason: str
@@ -113,9 +121,17 @@ AMBIGUITY_TYPES = ("scope (does 'every/all/each' mean per item, or common to all
                    "value within or across columns, time range, aggregation and ordering")
 
 
+SQL_RULES = ("When the schema lists the values of a column, filter only on those exact values; "
+             "never guess other category values. When a reading needs a numeric threshold, choose "
+             "values inside the listed min-max range of that column. Select only the columns the "
+             "question asks for; do not add extra columns such as names or ids unless requested.")
+COT = " Plan the mapping, filters, joins and ordering before writing SQL. Return only the requested fields."
+
+
 class Live:
     def __init__(self, chat, mode="zero", bank=(), style="default"):
         self.chat, self.mode, self.bank, self.style = chat, mode, bank, style
+        self.last_readings = None  # per-reading style: readings listed for the latest question
 
     def gate(self, ctx):
         return self.chat.call("gate", "Is some reasonable interpretation answerable from the schema? "
@@ -127,12 +143,11 @@ class Live:
                               "'in each') are answerable.", ctx, Gate)
 
     def generate(self, ctx, n):
+        if self.style == "per-reading":
+            return self.generate_per_reading(ctx, n)
         prompt = ("Generate exactly the requested number of independently plausible SQLite candidates. "
                   "Repeat a reading if dominant. Do not invent ambiguities. Label each reading in plain English. "
-                  "When the schema lists the values of a column, filter only on those exact values; "
-                  "never guess other category values. When a reading needs a numeric threshold, choose "
-                  "values inside the listed min-max range of that column. Select only the columns the "
-                  "question asks for; do not add extra columns such as names or ids unless requested.")
+                  + SQL_RULES)
         if self.style == "enumerate":
             # Interpretation-first sampling: make the generator look for distinct readings explicitly
             # instead of collapsing onto the dominant one.
@@ -140,9 +155,55 @@ class Live:
                        + AMBIGUITY_TYPES + ". If it does, spread the candidates across the distinct readings, "
                        "one or more each; if it has only one reading, repeat that reading for every candidate.")
         if self.mode == "cot":
-            prompt += " Plan the mapping, filters, joins and ordering before writing SQL. Return only the requested fields."
+            prompt += COT
         return self.chat.call("generate", prompt, {**ctx, "n": n, "examples": examples_for(
             self.mode, self.bank, ctx["question"])}, Drafts).candidates
+
+    def interpret(self, ctx, n):
+        """List up to n distinct readings, most likely first (deterministic stage)."""
+        found = self.chat.call("interpret", "List the distinct reasonable readings of the question that would "
+                               "return different results on this database. Consider: " + AMBIGUITY_TYPES + ". "
+                               "Do not invent ambiguity: if the question has one clear reading, return exactly one. "
+                               "Return at most max_readings readings, the most likely first. State each reading in "
+                               "one plain-English sentence that names the concrete choice (which column, value, "
+                               "scope or threshold).", {**ctx, "max_readings": n}, Readings).readings
+        unique, seen = [], set()
+        for r in found:
+            key = " ".join(r.interpretation.lower().split())
+            if key not in seen:
+                seen.add(key)
+                unique.append(r.interpretation.strip())
+        return unique[:n]
+
+    def generate_per_reading(self, ctx, n):
+        """Two steps: list readings, then one generation call per reading. The n candidate slots are split
+        across readings (extra slots to the most likely ones), so a second reading always gets a candidate
+        instead of depending on the sampler to leave the dominant one."""
+        readings = self.interpret(ctx, n)
+        self.last_readings = readings
+        counts = [n // len(readings) + (i < n % len(readings)) for i in range(len(readings))]
+        prompt = ("Write exactly the requested number of SQLite candidates that all implement the given reading "
+                  "and no other reading; they may differ only in how the SQL is written. " + SQL_RULES)
+        if self.mode == "cot":
+            prompt += COT
+        examples = examples_for(self.mode, self.bank, ctx["question"])
+        drafts = []
+        for reading, count in zip(readings, counts):
+            got = self.chat.call("generate", prompt, {**ctx, "reading": reading, "n": count,
+                                                       "examples": examples}, Drafts).candidates[:count]
+            for i in range(len(got), count if got else 0):
+                got.append(got[i % len(got)].model_copy())
+            for draft in got:
+                draft.interpretation = reading
+            drafts += got
+        if not drafts:
+            self.last_readings = None
+            return self.chat.call("generate", "Generate exactly the requested number of independently plausible "
+                                  "SQLite candidates. " + SQL_RULES, {**ctx, "n": n, "examples": examples},
+                                  Drafts).candidates
+        for i in range(len(drafts), n):
+            drafts.append(drafts[i % len(drafts)].model_copy())
+        return drafts
 
     def revise(self, ctx, draft, observation):
         return self.chat.call("revision", "Repair only if warranted by the observation. Preserve the reading. "

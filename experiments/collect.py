@@ -76,6 +76,8 @@ def collect(row, root, model, user, args):
     gold, target, label, group = gold_info(row, path)
     generator = getattr(model, "chat", None)
     def make():
+        if hasattr(model, "last_readings"):
+            model.last_readings = None
         ctx = context(path, row["domain"], row["question"])
         trace = prepare(model, path, ctx, args.n, args.rounds)
         return ctx, trace, options(trace, not args.no_previews)
@@ -131,6 +133,7 @@ def collect(row, root, model, user, args):
             "option_hits": [hit(o["candidate"]) for o in opts], "choice": chosen,
             "invalid_choice": invalid_choice if not args.generation_only and trace.groups else None, "default_hit": hit(default), "asked_hit": hit(selected),
             "gold_coverage": sum(covered)/len(covered) if covered else None,
+            "readings": getattr(model, "last_readings", None),
             "target_covered": covered[target] if target is not None else None, "stages": stage}
 
 
@@ -143,8 +146,9 @@ if __name__ == "__main__":
     p.add_argument("--n", type=int, choices=[3,5,8], default=5)
     p.add_argument("--rounds", type=int, choices=[0,1,2], default=2)
     p.add_argument("--icl", choices=["zero","few","retrieved","cot"], default="zero")
-    p.add_argument("--gen-style", choices=["default","enumerate"], default="default",
-                   help="enumerate: ask the generator to spread candidates across distinct readings")
+    p.add_argument("--gen-style", choices=["default","enumerate","per-reading"], default="default",
+                   help="enumerate: ask the generator to spread candidates across distinct readings; "
+                        "per-reading: list readings first, then one generation call per reading")
     p.add_argument("--bank", type=Path)
     p.add_argument("--no-previews", action="store_true")
     p.add_argument("--generation-only", action="store_true", help="ICL pilot: score S0 and skip judges + simulator")
