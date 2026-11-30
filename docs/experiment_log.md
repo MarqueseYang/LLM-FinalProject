@@ -239,8 +239,22 @@ Findings:
 - **Repair rounds barely matter**: coverage and EX move by under one point from 0 to 2 rounds; repair mainly rescues failed generations (failures 0.048 → 0.034).
 - **Result previews in the options do not help the simulated user** (EX within noise without them). A simulated user reads the reading labels; human users may rely on previews more, which this setup cannot test.
 
+## 9. Exploratory follow-up: per-reading generation (registered Nov 29, before any run)
+
+**Why.** Test diagnostics (§7.6) show that candidate diversity, not the number of samples, limits both S4's recall and end-to-end accuracy. Paired evidence from the main test runs: the clear rewrite and its ambiguous original ask for the same intended result, yet that result is among the candidates for 0.72 of clear rewrites but only 0.43 of ambiguous originals (runs 1/2/3: 0.72/0.73/0.72 vs 0.42/0.44/0.42). On 51–57% of ambiguous questions every candidate returns the same result.
+
+**What.** `--gen-style per-reading`: one deterministic call lists up to N distinct readings (most likely first; one if the question is clear), then one generation call per reading writes SQL for that reading only. The N = 5 slots are split across readings, extra slots to the most likely ones (2 readings → 3 + 2). Everything else (gate, repair, verifier, clustering, k = 5, simulator, scoring) is unchanged; `default` and `enumerate` prompts are byte-identical to before. Each record stores the listed `readings`.
+
+**Status.** Proposed after seeing test results, so it is reported separately from the main experiment as exploratory. Debugging and any prompt change use AMBROSIA dev only; test is run once with the version frozen on dev.
+
+**Dev check (3 runs) and decision rule, fixed before running:**
+- Compare with the frozen `enumerate` configuration on the same dev items (rerun if the dev traces are not at hand).
+- Go to test only if, averaged over runs, target coverage on ambiguous dev items rises by at least 5 points **and** S4's unnecessary-ask rate on clear items rises by no more than 10 points. Otherwise stop and report the dev result as a negative finding.
+- Report on test, against the main runs: target coverage on ambiguous and clear items, share of ambiguous items where all candidates agree, EX for every strategy, S4 precision/recall/unnecessary asks, readings listed per item, and time per item.
+
 ## 8. Open items
 
 - PRACTIQ (Yushu): decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
+- Per-reading generation: dev check pending (§9).
 - Ablations: done (§7.6).
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.

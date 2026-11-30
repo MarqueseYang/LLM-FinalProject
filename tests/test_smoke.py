@@ -71,9 +71,17 @@ class _MockLLM(http.server.BaseHTTPRequestHandler):
         system, user = body["messages"][0]["content"], json.loads(body["messages"][1]["content"])
         if '"answerable"' in system:
             out = {"answerable": "credit" not in user["question"].lower(), "reason": "mock"}
+        elif '"readings"' in system:
+            q = user["question"].lower()
+            texts = ["amount at least 10000", "amount at least 25000"] if "loan" in q else ["total at least 250"]
+            out = {"readings": [{"interpretation": t} for t in texts]}
         elif '"candidates"' in system:
             n, q = user["n"], user["question"].lower()
-            if "loan" in q:
+            if "reading" in user:
+                threshold = "25000" if "25000" in user["reading"] else "10000"
+                sqls = ([f"SELECT COUNT(*) FROM loans WHERE status='default' AND amount>={threshold}"] * n
+                        if "amount" in user["reading"] else ["SELECT COUNT(*) FROM orders WHERE total>=250"] * n)
+            elif "loan" in q:
                 sqls = ["SELECT COUNT(*) FROM loans WHERE status='default' AND amount>=10000"] * 2 + \
                        ["SELECT COUNT(*) FROM loans WHERE status='default' AND amount>=25000"] * (n - 2)
             else:
@@ -121,6 +129,20 @@ class LiveModeWithMockServer(unittest.TestCase):
             rows = [json.loads(s) for s in ev.read_text(encoding="utf8").splitlines()]
             self.assertEqual(len(rows), 5)
             run("experiments/report.py", str(ev), "--k", "4", "--out", str(Path(tmp) / "m"), env=self.env)
+
+    def test_per_reading_style_records_readings(self):
+        run("src/fixtures.py")
+        with TemporaryDirectory() as tmp:
+            ev = Path(tmp) / "live.jsonl"
+            run("experiments/collect.py", "--mode", "live", "--data", "data/demo/demo.jsonl",
+                "--gen-style", "per-reading", "--out", str(ev), env=self.env)
+            rows = [json.loads(s) for s in ev.read_text(encoding="utf8").splitlines()]
+            self.assertTrue(all(r["gen_style"] == "per-reading" for r in rows))
+            loans = [r for r in rows if r["readings"] and len(r["readings"]) == 2]
+            self.assertTrue(loans)
+            # Two readings that return different results become two clusters (3 + 2 of 5 slots).
+            self.assertTrue(any(sorted(len(g) for g in r["groups"]) == [2, 3] for r in loans))
+            run("experiments/report.py", str(ev), "--k", "5", "--out", str(Path(tmp) / "m"), env=self.env)
 
     def test_out_of_range_simulator_choice_is_recorded_not_fatal(self):
         run("src/fixtures.py")
