@@ -4,9 +4,30 @@
 
 `banking.sqlite`, `retail.sqlite`, and `demo.jsonl` are small, hand-built examples for the demo and the smoke tests. `python src/fixtures.py` regenerates them. They are not used for any reported result.
 
-## PRACTIQ (not committed; regenerate locally)
+## AMBROSIA (main experiment; not committed)
 
-PRACTIQ is produced by the authors' LLM pipeline from Spider. We do not redistribute the generated data. To reproduce it:
+The authors ask that AMBROSIA not be redistributed, so `data/ambrosia/` is gitignored. Download it from the link on the [AMBROSIA project page](https://ambrosia-benchmark.github.io/), unzip, then build the paired dev/test files, databases and few-shot bank:
+
+```bash
+python experiments/import_ambrosia.py --csv /path/to/ambrosia.csv --out data/ambrosia --dev-questions 20 --test-questions 150
+```
+
+This writes `data/ambrosia/{dev,test,train_bank}.jsonl` and `data/ambrosia/databases/` (dev 20 pairs, test 150 pairs; see `docs/experiment_log.md` §3).
+
+## PRACTIQ transfer set (committed: `data/practiq/`)
+
+`data/practiq/test.jsonl` and `data/practiq/databases/` hold the 80 hand-reviewed items used in the report (30 ambiguous, 20 clear, 30 unanswerable; one SQLite file per item, because each item modifies its Spider database). They were built with the official pipeline and the importer below, then reviewed row by row under the rules in *Gold review*. The few-shot bank for this set comes from Spider train:
+
+```bash
+python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spider/database data/practiq_bank.jsonl
+```
+
+Run outputs (per-item traces) are in `results/practiq_test/traces/`. The repository is private; check PRACTIQ's and Spider's licences before publishing this folder.
+
+### Rebuilding PRACTIQ items from scratch
+
+
+PRACTIQ is produced by the authors' LLM pipeline from Spider. To generate more items:
 
 1. Set up the [official repository](https://github.com/amazon-science/conversational-ambiguous-unanswerable-text2sql) in a **separate Python 3.10 environment**, following its README: Spider raw data, Bedrock credentials (or your own model adapter), its own requirements, and NLTK resources. The script argument is samples per database, where 0 means all. Estimate cost on a small run first:
    ```bash
