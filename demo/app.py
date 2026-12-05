@@ -30,11 +30,15 @@ if st.button("Generate candidates",disabled=not q.strip()):
         model = Fixed() if mode=="Fixed examples" else Live(Chat("GEN"))
         path = DEMO/(domain+".sqlite")
         ctx = context(path,domain,q)
-        trace = prepare(model,path,ctx)
-        judgments = [model.judge(ctx,s) for s in ("S2","S3")] if trace.groups else [None,None]
+        wait = "Generating, executing and checking 5 candidate queries" + ("" if mode=="Fixed examples" else " (about 15-60 s with a live model)") + "..."
+        with st.spinner(wait):
+            trace = prepare(model,path,ctx)
+            judgments = [model.judge(ctx,s) for s in ("S2","S3")] if trace.groups else [None,None]
         st.session_state.run = (key,trace,judgments)
+    except KeyError as e:
+        st.error(f"Live model is not configured: missing environment variable {e}. Set GEN_BASE_URL, GEN_API_KEY and GEN_MODEL (see README section 2), or use Fixed examples.")
     except Exception as e:
-        st.error(str(e))
+        st.error(f"The run failed: {e}. Try again, or switch to Fixed examples.")
 if "run" in st.session_state and st.session_state.run[0]==key:
     _, t, judges = st.session_state.run
     if t.history:
