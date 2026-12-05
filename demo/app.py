@@ -20,7 +20,7 @@ a,b,c = st.columns(3)
 domain = a.selectbox("Domain", ["banking","retail"])
 mode = b.selectbox("Candidate source", ["Fixed examples","Live model"])
 policy = c.selectbox("Decision strategy", STRATEGIES, index=4)
-k = st.slider("Consensus threshold k (N = 5)",1,5,4)
+k = st.slider("Consensus threshold k (N = 5; experiments use 5)",1,5,5)
 questions = [BANK,COUNT,MISSING] if domain=="banking" else [ORDERS,SAME]
 q = st.selectbox("Example question",questions) if mode=="Fixed examples" else st.text_input("Database question",questions[0])
 key = (domain, mode, q)

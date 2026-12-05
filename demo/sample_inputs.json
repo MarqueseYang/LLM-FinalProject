@@ -1,6 +1,6 @@
 {
   "banking": [
-    {"question": "How many large loans are in default?", "expected": "ambiguous: amount >= 10000 vs >= 25000 give different counts, so S4 (k=4) asks"},
+    {"question": "How many large loans are in default?", "expected": "ambiguous: amount >= 10000 vs >= 25000 give different counts, so S4 (k=5) asks"},
     {"question": "How many loans are in default?", "expected": "clear: answered directly"},
     {"question": "What is the average credit score of borrowers?", "expected": "unanswerable: the schema has no credit score"}
   ],
