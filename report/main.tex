@@ -100,6 +100,10 @@ Runs & 3 independent (seeds 1--3) \\
 \end{tabular}
 \end{table}
 
+\subsection{Changes from the proposal}
+\label{sec:changes}
+The research questions, agent design, strategies and statistical plan follow the final proposal. Four things changed. (1) \emph{Main evaluation set.} The proposal planned about 300 regenerated PRACTIQ items as the main set and AMBROSIA as a paired control. Regenerating and hand-verifying PRACTIQ at that scale was not feasible in time, while AMBROSIA offers human-verified readings that differ on the data and a clear twin for every ambiguous question; AMBROSIA became the main set and PRACTIQ an 80-item transfer set. (2) \emph{Models and cost.} Following TA guidance, the paid API (about \$100) was replaced by open models on course HPC, so cost is reported as time and questions asked rather than dollars. (3) \emph{Not carried out:} the AmbiQT control for ambiguity whose readings agree on the data, the hand audit of 50 simulated-user interactions, and the stretch goals (RL with an execution reward, a BIRD control, an expected-information-gain baseline). (4) \emph{Added:} paired bootstrap intervals for decision metrics, prevalence reweighting, the diversity diagnostics and the per-reading follow-up (\S\ref{sec:followups}).
+
 \subsection{Metrics and statistics}
 \textbf{Execution accuracy (EX)}: the returned result (default or user-selected) equals the intended reading's result. \textbf{Decision metrics} on labelled items: precision and recall of asking on ambiguous questions, F1, ask rate, and \textbf{unnecessary asks} (share of clear questions on which the agent asks). \textbf{Coverage}: share of an item's gold readings produced by at least one surviving candidate. We report means $\pm$ standard deviations over 3 runs; McNemar tests~\cite{mcnemar1947} with Holm correction for EX; and 95\% bootstrap intervals~\cite{efron1993bootstrap} that resample databases (paired across strategies and runs) for EX gains and decision-metric differences.
 
@@ -147,6 +151,8 @@ Oracle-ask & $0.534\pm.004$ & 1.000 & $0.922\pm.017$ & $0.959\pm.009$ & 0.461 & 
 \end{figure}
 
 \textbf{RQ2: asking does not measurably change accuracy.} EX ranges from 0.502 to 0.522 across strategies. No pair differs under McNemar with Holm correction, and every strategy's 95\% interval for the EX gain over S0 contains zero in all three runs (S4: $[-0.013, 0.036]$, $[-0.010, 0.049]$, $[-0.010, 0.040]$). Even the oracle gains only 2.6 points. H2 is not supported on this benchmark.
+
+\textbf{Cost of asking.} The agent needs a median of 15.2\,s per question (P95 22.8\,s; machine time, measured while several runs shared the GPUs), almost all of it in generation, execution and repair, which every strategy shares. S4 adds no model call because it reuses the executed candidates; S2 and S3 add one judgment call (about 0.3\,s at the median). The larger cost is the user's turn. Per question asked, S4 yields 0.029 extra correct answers on AMBROSIA (one per 34 questions) against 0.011 for S1 (one per 93); on PRACTIQ the figures are 0.209 and 0.097 (one per 5 and per 10). The simulator answers in about 0.1--0.2\,s, so these timings do not include a person's reading time.
 
 \subsection{Where the errors are}
 Figure~\ref{fig:outcomes} decomposes the outcomes. For 35\% of items the intended result is not among the candidates, and for another 8\% no candidate survives or the gate refuses an answerable question: 43\% of items cannot be fixed by any asking policy. The room that asking can address is the 6\% that S0 answers with the wrong cluster; the oracle recovers most of them but loses about half as many to simulated-user mistakes. Asking also has a cost of its own: under S4 the simulated user picks a wrong option about twice as often as under the oracle, because S4 also asks on clear questions.
