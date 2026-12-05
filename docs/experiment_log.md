@@ -252,9 +252,27 @@ Findings:
 - Go to test only if, averaged over runs, target coverage on ambiguous dev items rises by at least 5 points **and** S4's unnecessary-ask rate on clear items rises by no more than 10 points. Otherwise stop and report the dev result as a negative finding.
 - Report on test, against the main runs: target coverage on ambiguous and clear items, share of ambiguous items where all candidates agree, EX for every strategy, S4 precision/recall/unnecessary asks, readings listed per item, and time per item.
 
+## 10. PRACTIQ transfer (Dec 4; job 57012; `results/practiq_test/`)
+
+Data: `data/practiq/test.jsonl` after PR #19 (all `source_category` filled; `b5-amb-01` fixed): 30 ambiguous (28 `ambiguous_column`, 2 `ambiguous_values_within_column`), 20 clear, 30 unanswerable (`missing_column`). Configuration: frozen main config (retrieved ICL with a Spider-train bank, enumerate, N = 5, 2 rounds, k = 5), 3 runs, 80/80 items each. Run by Yushu; analysis with `report.py`, `aggregate.py`, `detection.py`.
+
+| Mean over 3 runs | S0 | S1 | S2 | S3 | S4 | S5-AND | S5-OR | Oracle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EX (50 answerable) | 0.513 | 0.613 | 0.533 | 0.513 | 0.613 | 0.513 | 0.613 | 0.620 |
+| Precision | — | 0.609 | 0.623 | 0.622 | 0.730 | 0.467 | 0.746 | 1.000 |
+| Recall | 0 | 0.900 | 0.367 | 0.200 | 0.511 | 0.089 | 0.622 | 0.900 |
+| F1 | 0 | 0.726 | 0.462 | 0.303 | 0.601 | 0.149 | 0.678 | 0.947 |
+| Unnecessary on clear | 0 | 0.867 | 0.333 | 0.183 | 0.283 | 0.150 | 0.317 | 0 |
+
+- EX: S0 → S4 +10 points, near the oracle. Not significant after Holm (S0 vs S4 discordant 1/6, 0/5, 1/6; uncorrected p 0.06–0.13); bootstrap CI of the gain excludes 0 in run 2 only ([0.021, 0.186]).
+- Why asking helps here and not on AMBROSIA: S0's wrong-cluster share is 7.3/50 = 15% (AMBROSIA 6%); target covered on ambiguous items 0.57 (AMBROSIA 0.43) vs 0.80 on clear; 1.8 result clusters per ambiguous item (AMBROSIA 1.6). Outcomes per run (S0 / S4 / Oracle): correct 25.7 / 30.7 / 31.0; wrong largest cluster 7.3 / 0 / 1.0; target missing 11.3 for all.
+- Decision quality: S4 − S2 precision +0.107 [−0.070, 0.262], F1 +0.139 [−0.079, 0.320]; no CI excludes 0 (50 labelled items). S3 recall only 0.20.
+- Unanswerable (30): gate refuses 10 in every run; of the other 20, 12/14/13 end in `generation_failed` (no surviving candidate) and 8/6/7 return an answer. `unanswerable_recall` (0.333) counts only gate refusals; the agent returns no answer on 77% of unanswerable items but explains why only on 33%.
+- Ask rates over all 30 unanswerable items: S1 0.23, S4 0.10, S2 0.08.
+
 ## 8. Open items
 
-- PRACTIQ (Yushu): decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
+- PRACTIQ: done (§10). Decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
 - Per-reading generation: dev check pending (§9).
 - Ablations: done (§7.6).
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.

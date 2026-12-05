@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-Database questions are often ambiguous, and a text-to-SQL system that silently picks one reading returns a confident but wrong answer. We study \emph{when} an LLM agent should ask a clarifying question instead. We compare six decision strategies, from never or always asking to LLM self-judgment, taxonomy prompting, and \emph{execution disagreement} (ask when sampled SQL candidates return different results), against an oracle, with open models served on course GPUs and a simulated user. On 300 paired ambiguous/clear questions from AMBROSIA (3 runs), execution disagreement asks more precisely than LLM self-judgment (+6.2 points precision, 95\% CI [1.2, 11.3]) and asks 17.8 points fewer unnecessary questions on clear inputs [9.1, 26.6], but no strategy changes end-to-end execution accuracy beyond noise; even an oracle adds only 2.6 points. Error analysis and ablations locate the limit in candidate generation: the intended result is produced for 72\% of clear questions but only 43\% of their ambiguous counterparts, and neither more samples nor reading-by-reading generation closes this gap.
+Database questions are often ambiguous, and a text-to-SQL system that silently picks one reading returns a confident but wrong answer. We study \emph{when} an LLM agent should ask a clarifying question instead. We compare six decision strategies, from never or always asking to LLM self-judgment, taxonomy prompting, and \emph{execution disagreement} (ask when sampled SQL candidates return different results), against an oracle, with open models served on course GPUs and a simulated user. On 300 paired ambiguous/clear questions from AMBROSIA (3 runs), execution disagreement asks more precisely than LLM self-judgment (+6.2 points precision, 95\% CI [1.2, 11.3]) and asks 17.8 points fewer unnecessary questions on clear inputs [9.1, 26.6], but no strategy changes end-to-end execution accuracy beyond noise; even an oracle adds only 2.6 points. Error analysis and ablations locate the limit in candidate generation: the intended result is produced for 72\% of clear questions but only 43\% of their ambiguous counterparts, and neither more samples nor reading-by-reading generation closes this gap. On 80 PRACTIQ items with schema-level ambiguity, where the generator does produce both readings more often, S4 raises accuracy from 51\% to 61\% (oracle 62\%) while asking on 28\% of clear questions, an effect too small in sample to be significant.
 \end{abstract}
 
 \section{Introduction}
@@ -74,7 +74,7 @@ A second model plays the user. It receives the question, the private intended re
 \subsection{Data}
 \textbf{AMBROSIA} (main). From the official test split we keep ambiguous questions whose interpretation rewrites match a gold reading (all 1{,}149 qualified) and pair each with the rewrite of one fixed-seed target reading, which serves both as a clear control question and as the simulator's intent. Sampling is by database and by whole pair, stratified by ambiguity type: dev 20 pairs (40 items), test 150 pairs (300 items; 55 scope, 46 attachment, 49 vague). Every test ambiguous question has readings that return different results. The few-shot bank comes from AMBROSIA's example split, with databases disjoint from dev and test. Per the authors' request, the data are not redistributed in our repository.
 
-\textbf{PRACTIQ} (transfer). 80 reviewed items built from PRACTIQ's categories on Spider databases: 30 ambiguous (column and value ambiguity), 20 clear, 30 unanswerable (mostly missing columns), evaluated with the frozen AMBROSIA configuration and a Spider-train few-shot bank. \todo{results, \S\ref{sec:practiq}}
+\textbf{PRACTIQ} (transfer). 80 reviewed items built from PRACTIQ's categories on Spider databases: 30 ambiguous (column and value ambiguity), 20 clear, 30 unanswerable (mostly missing columns), evaluated with the frozen AMBROSIA configuration and a Spider-train few-shot bank (results in \S\ref{sec:practiq}).
 
 \subsection{Models and compute}
 Generator, gate, verifier and S2/S3 judge: Qwen2.5-Coder-32B-Instruct~\cite{hui2024qwencoder}, 4-bit AWQ~\cite{lin2024awq}. Simulated user: Phi-4 (14B)~\cite{abdin2024phi4}, a different model family to avoid self-agreement. Both are served with vLLM~\cite{kwon2023vllm} on NYU HPC Cloud Bursting (two NVIDIA A100 40\,GB per job, one model per GPU), as required by the course (no paid APIs). Candidate generation samples at temperature 0.7 with the run id as seed; every judgment uses temperature 0 and JSON-schema constrained decoding.
@@ -194,7 +194,35 @@ no previews & 0.565 & 0.509 & 0.531 & 0.538 & 0.560 & 0.424 \\
 
 \subsection{Transfer to PRACTIQ}
 \label{sec:practiq}
-\todo{Results on the 80 PRACTIQ items with the frozen configuration: main table rows for S0/S2/S3/S4/Oracle, unanswerable recall (gate), and whether the S4--S2 ordering holds. Note that all 30 ambiguous items have readings that differ on the data, as in AMBROSIA.}
+The frozen configuration was run unchanged on the 80 PRACTIQ items (3 runs; Table~\ref{tab:practiq}). EX is computed on the 50 answerable items.
+
+\begin{table}[t]
+\caption{PRACTIQ transfer, 80 items (30 ambiguous, 20 clear, 30 unanswerable), mean over 3 runs. EX on the 50 answerable items; decision metrics on the 50 labelled items.}
+\label{tab:practiq}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Strategy & EX & Precision & Recall & F1 & Unnec. \\
+\midrule
+S0 never ask & 0.513 & -- & 0 & 0 & 0 \\
+S1 always ask & 0.613 & 0.609 & 0.900 & 0.726 & 0.867 \\
+S2 self-judgment & 0.533 & 0.623 & 0.367 & 0.462 & 0.333 \\
+S3 taxonomy & 0.513 & 0.622 & 0.200 & 0.303 & 0.183 \\
+S4 exec.\ disagreement & 0.613 & 0.730 & 0.511 & 0.601 & 0.283 \\
+S5-AND & 0.513 & 0.467 & 0.089 & 0.149 & 0.150 \\
+S5-OR & 0.613 & 0.746 & 0.622 & 0.678 & 0.317 \\
+\midrule
+Oracle-ask & 0.620 & 1.000 & 0.900 & 0.947 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Asking pays off when the readings are among the candidates.} PRACTIQ's ambiguity is mostly between two similarly named columns, and the generator writes both readings far more often than on AMBROSIA: the intended result is covered for 0.57 of ambiguous and 0.80 of clear items. S0 picks the wrong cluster on 15\% of answerable items (vs.\ 6\% on AMBROSIA), and S4 recovers almost all of it: EX rises from 0.513 to 0.613, close to the oracle's 0.620, while asking on 28\% of clear questions instead of S1's 87\%. With only 50 answerable items this gain is not significant after Holm correction (S0 vs.\ S4: 1/6, 0/5 and 1/6 discordant items in the three runs, uncorrected $p = 0.06$--$0.13$), and its bootstrap interval excludes zero in one of three runs.
+
+\textbf{Decision quality.} S4 again has a higher point estimate of precision than S2 (0.730 vs.\ 0.623) and higher recall (0.511 vs.\ 0.367), but at this sample size the intervals overlap (precision difference $+0.107$, 95\% CI [$-0.070$, $0.262$]). Taxonomy prompting (S3) transfers poorly: it flags only 20\% of ambiguous items, plausibly because column ambiguity is visible in the schema rather than in the wording that the taxonomy describes.
+
+\textbf{Unanswerable questions.} The gate explicitly refuses 10 of the 30 unanswerable questions in every run. Of the other 20, 12--14 end with no surviving candidate (the repair and verification steps reject every query that would need the missing column), so the agent returns no answer on 22--24 of 30; it returns a confident answer to an unanswerable question on 6--8 (20--27\%). The agent therefore usually avoids answering, but mostly through generation failure rather than an explanation to the user, which a deployed system should replace with an explicit message.
 
 \section{Discussion}
 \textbf{Implications.} For a deployed text-to-SQL assistant, execution disagreement is a cheap and more precise trigger than asking the model whether it is unsure: it uses candidates the system already produces and needs no extra model call. But better timing alone will not make answers more accurate while the generator rarely produces the reading the user meant. Effort is better spent on recognising alternative readings, for instance a model trained to propose missing interpretations~\cite{saparina2025disambiguate}, than on tuning the asking rule or sampling more.
@@ -202,7 +230,7 @@ no previews & 0.565 & 0.509 & 0.531 & 0.538 & 0.560 & 0.424 \\
 \textbf{Limitations.} (1) Results come from one generator; a stronger model may produce more diverse candidates and change the ranking. (2) The user is simulated; Phi-4 picks a wrong option on some asked items, and real users may rely on result previews that did not help the simulator. (3) AMBROSIA is balanced and every ambiguous question's readings differ on the data, which favours S4; ambiguity whose readings return the same result is invisible to S4 by design and absent from our test data. (4) 300 items give limited power for EX differences of 2--3 points. (5) The per-reading follow-up was proposed after seeing test results and is reported as exploratory.
 
 \section{Conclusion}
-Execution disagreement is a more precise and less intrusive signal than LLM self-judgment for deciding when to ask, but on AMBROSIA asking does not change end-to-end accuracy, because the intended reading is usually missing from the candidates. Neither more samples nor reading-by-reading generation with the same model closes that gap. Clarification policies and candidate diversity need to be improved together.
+Execution disagreement is a more precise and less intrusive signal than LLM self-judgment for deciding when to ask, but on AMBROSIA asking does not change end-to-end accuracy, because the intended reading is usually missing from the candidates. Neither more samples nor reading-by-reading generation with the same model closes that gap. On PRACTIQ, where the alternative readings do appear among the candidates, execution-triggered clarification recovers most of the oracle's gain, which supports the same conclusion from the other side: clarification policies and candidate diversity need to be improved together.
 
 \section*{Addressing TA Feedback}
 \todo{Rows 1--2 of docs/TA\_feedback.md (proposal discussion): what was suggested and how it was addressed.} Compute: the TA asked us to use only course HPC (no paid APIs); all experiments use open models on HPC Cloud Bursting, and cost is reported as GPU time rather than USD.
