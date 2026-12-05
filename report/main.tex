@@ -232,14 +232,8 @@ Oracle-ask & 0.620 & 1.000 & 0.900 & 0.947 & 0 \\
 \section{Conclusion}
 Execution disagreement is a more precise and less intrusive signal than LLM self-judgment for deciding when to ask, but on AMBROSIA asking does not change end-to-end accuracy, because the intended reading is usually missing from the candidates. Neither more samples nor reading-by-reading generation with the same model closes that gap. On PRACTIQ, where the alternative readings do appear among the candidates, execution-triggered clarification recovers most of the oracle's gain, which supports the same conclusion from the other side: clarification policies and candidate diversity need to be improved together.
 
-\section*{Addressing TA Feedback}
-\todo{Rows 1--2 of docs/TA\_feedback.md (proposal discussion): what was suggested and how it was addressed.} Compute: the TA asked us to use only course HPC (no paid APIs); all experiments use open models on HPC Cloud Bursting, and cost is reported as GPU time rather than USD.
-
-\section*{Team Contributions}
-\todo{One or two sentences per member, e.g. Qikai Yang: agent pipeline, HPC setup, AMBROSIA experiments and analysis; Yushu Liu: PRACTIQ data construction and transfer evaluation, demo. Confirm with each other.}
-
 \section*{Reproducibility}
-Code, prompts, tests, the experiment log and the demo are at \url{https://github.com/MarqueseYang/LLM-FinalProject} \todo{confirm repository visibility and data licences before making it public}. \texttt{docs/experiment\_log.md} records every configuration decision and result in this report.
+Code, prompts, tests, the experiment log and the demo are in a private GitHub repository (\url{https://github.com/MarqueseYang/LLM-FinalProject}); access is provided to the course staff for grading. \texttt{docs/experiment\_log.md} records every configuration decision and result in this report.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

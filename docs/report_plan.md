@@ -16,14 +16,13 @@ Grade weights (course deliverables doc): presentation 30%, demo 30%, GitHub repo
 | Dec 1 – 2 | Qikai | Run PRACTIQ (3 runs, frozen config, ~1–2 jobs); aggregate with `aggregate.py --k 5` and `report.py` |
 | Dec 2 – 4 | Yushu | PRACTIQ results + error analysis into report §V-E and the experiment log |
 | Dec 2 – 5 | both | Check every reference in `refs.bib` against the paper's own page; read the related work we cite (at least abstracts + the parts we claim) |
-| Dec 3 | both | Fill `docs/TA_feedback.md` rows 1–2 (proposal discussion) and the report's *Addressing TA Feedback* and *Team Contributions* |
 | Dec 3 – 8 | owner TBD | Demo: Streamlit app (`demo/app.py`) on the shared `src/` pipeline; confirm it runs from the README on a fresh clone; record a fallback video in case HPC is unavailable during the presentation |
 | Dec 5 – 10 | both | Presentation slides (problem, RQs, method, Table II, Fig. 1, Fig. 3, diversity finding, limitations); rehearse to the time limit. **Check the sign-up sheet for the date** |
 | Dec 8 – 12 | Qikai | Repository pass against the rubric: README tutorial (setup, HPC, demo launch, experiment commands, costs as GPU hours), `results/` with metrics and figures, tests green, no secrets, data access instructions in `data/README.md` |
 | Dec 12 – 14 | both | One editing pass over the whole report so it reads as one document; compile; final check of numbers against the log |
 | Dec 15 | — | Submit report + repository link |
 
-Before making the repository public (if required): AMBROSIA must not be redistributed (already gitignored); check PRACTIQ's licence before keeping `data/practiq/` in the repo.
+The repository stays private; add the course staff as collaborators before Dec 15 so the repository can be graded. AMBROSIA is not redistributed (gitignored).
 
 ## Commands
 
