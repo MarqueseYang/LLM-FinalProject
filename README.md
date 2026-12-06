@@ -131,6 +131,7 @@ Walkthrough (expected behavior):
 
 ```bash
 bash hpc/demo_live.sh            # loads the model (about 5 min the first time), then asks for questions
+bash hpc/demo_live.sh web        # same model in the Streamlit page: open https://ood.burst.hpc.nyu.edu/node/<node>/8501/
 bash hpc/demo_live.sh stop       # when finished
 ```
 

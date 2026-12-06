@@ -4,6 +4,8 @@
 # (partition c12m85-a100-1, Number of GPUs 1), from the repo root:
 #   bash hpc/demo_live.sh                 # starts the model (about 5 min the first time), then the demo
 #   bash hpc/demo_live.sh --strategy S0   # any demo/cli.py options are passed through
+#   bash hpc/demo_live.sh web             # same model, but the Streamlit page, opened in your own browser
+#                                         # through OOD at https://ood.burst.hpc.nyu.edu/node/<node>/8501/
 #   bash hpc/demo_live.sh stop            # shut the model server down
 # The model server keeps running between demo runs, so the second start is instant.
 # Cloud Bursting reclaims GPUs that sit idle for about 20 minutes: start it about 10 minutes
@@ -41,4 +43,15 @@ if ! curl -s localhost:8000/v1/models >/dev/null; then
 fi
 echo "Model ready."
 export GEN_BASE_URL=http://localhost:8000/v1 GEN_API_KEY=EMPTY GEN_MODEL=$MODEL
+if [ "$1" = "web" ]; then
+  NODE=$(hostname -s); PORT=${WEB_PORT:-8501}
+  echo
+  echo "Open this in your browser (same browser you use for OOD, VPN on):"
+  echo "  https://ood.burst.hpc.nyu.edu/node/$NODE/$PORT/"
+  echo "Choose 'Live model' as the candidate source. Ctrl+C here stops the page (the model keeps running)."
+  echo
+  exec singularity exec --overlay $OVL $SIF /bin/bash -c 'source /ext3/env.sh && cd "$0" && streamlit run demo/app.py \
+    --server.port "$1" --server.address 0.0.0.0 --server.baseUrlPath "node/$2/$1" --server.headless true \
+    --server.enableCORS false --server.enableXsrfProtection false --browser.gatherUsageStats false' "$REPO" "$PORT" "$NODE"
+fi
 exec singularity exec --overlay $OVL $SIF /bin/bash -c 'source /ext3/env.sh && cd "$0" && python demo/cli.py "$@"' "$REPO" "$@"
