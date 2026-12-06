@@ -109,7 +109,7 @@ python src/fixtures.py
 python -m pytest tests        # or: python -m unittest discover -s tests
 ```
 
-All 15 tests should pass. They need no API key or GPU: live mode is tested against a local mock server.
+All 16 tests should pass. They need no API key or GPU: live mode is tested against a local mock server.
 
 ## 2. Run the demo
 
@@ -126,6 +126,15 @@ Walkthrough (expected behavior):
 3. Domain **retail**, "very large orders": both readings return **1** on the demo data, so the agent does not need to ask.
 4. The credit-score question takes the **unanswerable** branch (the schema has no credit score).
 5. **Live model** mode accepts any English question about the selected database. It needs one OpenAI-compatible endpoint in the `GEN_*` variables (no simulator; you are the user).
+
+**Live command-line demo on NYU HPC (the experiments' 32B model).** A laptop with 8 GB of memory is too small for a 7B model with this pipeline. On HPC, open an OOD interactive session with **one GPU** (partition `c12m85-a100-1`), open its terminal, and from the repository root run:
+
+```bash
+bash hpc/demo_live.sh            # loads the model (about 5 min the first time), then asks for questions
+bash hpc/demo_live.sh stop       # when finished
+```
+
+The same pipeline runs in the terminal: candidates, result groups, the decision, numbered options to choose from (you play the user), and the answer. Options of `demo/cli.py` pass through (`--strategy S0`, `--domain retail`, a question as argument). Start it about 10 minutes before presenting and run a warm-up question: Cloud Bursting reclaims GPUs that sit idle for about 20 minutes. `python demo/cli.py --fixed` runs the same flow with prepared candidates, no model needed.
 
 **Live model on a laptop (no GPU server).** Install [Ollama](https://ollama.com), then:
 

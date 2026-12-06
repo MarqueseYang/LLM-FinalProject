@@ -42,6 +42,16 @@ class OfflinePipeline(unittest.TestCase):
 
 
 class StreamlitApp(unittest.TestCase):
+    def test_cli_demo_asks_and_answers(self):
+        cli = [PY, str(_ROOT / "demo/cli.py"), "--fixed"]
+        out = subprocess.run(cli + ["How many large loans are in default?"], input="2\n", text=True,
+                             capture_output=True, check=True, cwd=_ROOT).stdout
+        self.assertIn("The agent asks", out)
+        self.assertIn("amount >= 25000", out.split("Answer")[-1])
+        out = subprocess.run(cli + ["What is the average credit score of borrowers?"], text=True,
+                             capture_output=True, check=True, cwd=_ROOT).stdout
+        self.assertIn("Cannot be answered", out)
+
     def test_fixed_example_asks_clarification(self):
         try:
             from streamlit.testing.v1 import AppTest
