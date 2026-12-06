@@ -252,6 +252,21 @@ Findings:
 - Go to test only if, averaged over runs, target coverage on ambiguous dev items rises by at least 5 points **and** S4's unnecessary-ask rate on clear items rises by no more than 10 points. Otherwise stop and report the dev result as a negative finding.
 - Report on test, against the main runs: target coverage on ambiguous and clear items, share of ambiguous items where all candidates agree, EX for every strategy, S4 precision/recall/unnecessary asks, readings listed per item, and time per item.
 
+**Dev result (Nov 30, 3 runs each, same 40 dev items): STOP — not run on test.**
+
+| Mean over 3 runs | enumerate | per-reading |
+| --- | --- | --- |
+| Target covered, ambiguous items | 0.467 | 0.417 (runs 0.45 / 0.40 / 0.40) |
+| Target covered, clear items | 0.867 | 0.733 |
+| Ambiguous items where all candidates agree | 0.463 | **0.706** |
+| Readings listed per ambiguous / clear item | — | 1.67 / 1.26 |
+| S4 precision / recall | 0.617 / 0.600 | 0.630 / 0.483 |
+| S4 unnecessary asks on clear | 0.383 | 0.283 |
+| EX: S0 / S4 / Oracle-ask | 0.658 / 0.633 / 0.650 | 0.558 / 0.567 / 0.575 |
+| Generation failures | 0.000 | 0.050 |
+
+Decision rule: ambiguous target coverage changed by −0.050 (needed ≥ +0.05) → stop. The direction is the same in every run. Per-reading generation made candidates *less* diverse on ambiguous questions (all agree 0.46 → 0.71) and lowered accuracy on clear questions too (coverage 0.87 → 0.73). The model lists only 1.67 readings for questions that have at least two, and invents a second reading for about a quarter of clear questions. Likely causes (not tested further): the SQL step follows a one-sentence paraphrase of the reading, which drops details of the question; and readings that are worded differently often lead to the same query. Interpretation for the report: explicitly separating readings does not help when the same model has to recognise them; the diversity limit sits in the model's recognition of readings, not in the sampling procedure. No prompt iteration was done, to avoid tuning on 40 dev items.
+
 ## 10. PRACTIQ transfer (Dec 4; job 57012; `results/practiq_test/`)
 
 Data: `data/practiq/test.jsonl` after PR #19 (all `source_category` filled; `b5-amb-01` fixed): 30 ambiguous (28 `ambiguous_column`, 2 `ambiguous_values_within_column`), 20 clear, 30 unanswerable (`missing_column`). Configuration: frozen main config (retrieved ICL with a Spider-train bank, enumerate, N = 5, 2 rounds, k = 5), 3 runs, 80/80 items each. Run by Yushu; analysis with `report.py`, `aggregate.py`, `detection.py`.
@@ -273,6 +288,6 @@ Data: `data/practiq/test.jsonl` after PR #19 (all `source_category` filled; `b5-
 ## 8. Open items
 
 - PRACTIQ: done (§10). Decided Nov 29 as a supplementary transfer evaluation, not the main experiment. About 80 verified items covering schema-level ambiguity and unanswerable questions, run with the frozen AMBROSIA configuration (few-shot bank from Spider train via `make_bank.py`). Target: items by Dec 3, results by Dec 5, error analysis by Dec 7.
-- Per-reading generation: dev check pending (§9).
+- Per-reading generation: stopped after the dev check (§9).
 - Ablations: done (§7.6).
 - Error analysis themes so far: S4's blind spot when all candidates collapse onto one reading or when different readings return the same answer; LLM self-judgment (S2/S3) asks on about half of clear questions.
