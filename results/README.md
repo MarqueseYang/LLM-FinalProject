@@ -6,7 +6,7 @@
 | `main/` *(to be added)* | Test-split results, 3 runs, with k and the ICL configuration frozen on dev. |
 | `dev_selection/` *(to be added)* | ICL ablation and k selection on the dev split. |
 | `ablations/` *(to be added)* | N, repair rounds, preview on/off. |
-| `audit/` *(to be added)* | Human audit of 50 simulated clarification interactions. |
+| [`audit/`](audit/) | Semantic audit of 50 PRACTIQ run 1 clarification interactions. The [annotations](audit/practiq_audit_50_reviewed.csv) record acceptable options and design issues. The [comparison](audit/practiq_audit_50_compared.csv) shows where the simulator agreed (31/50). |
 
 For every reported run, record:
 

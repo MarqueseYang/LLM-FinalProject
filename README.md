@@ -209,7 +209,17 @@ Then run Step 3's `aggregate.py`, `report.py` and `detection.py` on `runs/practi
 
 **Other endpoints.** Outside HPC, any OpenAI-compatible endpoint works: copy `.env.example` to `.env`, fill in `GEN_*` and `SIM_*` (the simulator must be a different model family), and load it with `set -a; source .env; set +a`. **Never commit `.env`.**
 
-**Human audit of the simulated user** (not done for the report): `python experiments/followup.py audit runs/test-1.jsonl runs/audit-50.jsonl` exports up to 50 interactions for a reviewer to label.
+**Human audit of the simulated user.** We sampled 50 of the 53 PRACTIQ run 1 interactions that had clarification options (job 57012, random seed 42). A human reviewer checked AI-drafted annotations against the private intent, using the original question when the intent was blank. The reviewer examined each option's label, assumptions and result preview, marked every acceptable option (or `-1` if none fit), and assessed option design separately. The simulator agreed whenever its recorded choice was in the accepted set.
+
+| Reviewed interactions | Simulator agreed with review |
+| --- | ---: |
+| At least one acceptable option | 30/32 (93.8%) |
+| No acceptable option (agreement required choosing `-1`) | 1/18 (5.6%) |
+| All interactions | 31/50 (62%) |
+
+In 17 of the 19 disagreements, the simulator selected an option when none fit. The reviewer flagged option-design issues in 32/50 interactions (64%), including duplicate choices and labels that concealed a change in the requested column. See the [reviewed annotations](results/audit/practiq_audit_50_reviewed.csv) and the [comparison with simulator choices](results/audit/practiq_audit_50_compared.csv).
+
+To reproduce the sample, run `python experiments/followup.py audit results/practiq_test/traces/run-1.jsonl runs/audit-50.jsonl`.
 
 ## 4. Where the results are
 
@@ -248,7 +258,7 @@ Each item gets exactly **one** batch of candidates per run, and every strategy i
 ## Known limitations
 
 - **Candidate sampling.** All N candidates come from a **single** generation request, so they are not independent samples and can overstate consensus. On AMBROSIA, extra candidates mostly repeat readings already present (log §7.6); generating one call per reading did not help (log §9).
-- **Coverage** measures result matches, and one result can correspond to several business readings. Whether an option matches the user's private intent was judged by the simulated user only; the human audit export exists but was not carried out.
+- **Coverage** measures result matches, and one result can correspond to several business readings. The semantic audit checked intent alignment on 50 interactions from PRACTIQ run 1. Its agreement rate applies only to that sample.
 - The **simulated user** is an LLM, not a person. We do not claim results about real user satisfaction.
 - Evidence files store the clusters as they were at collection time. If the clustering rule changes, re-collect.
 
