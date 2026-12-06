@@ -50,15 +50,19 @@ def init():
     root.mkdir(exist_ok=True)
     for domain, ddl, rows in [
         ("banking", "CREATE TABLE loans(id INTEGER PRIMARY KEY, amount INTEGER, status TEXT)",
-         [(1, 12000, "default"), (2, 30000, "default"), (3, 15000, "paid"), (4, 8000, "default")]),
+         # Defaulted amounts are spread out so that the thresholds a model might pick for "large"
+         # (10k, 15k, 18k, 20k, 25k, ...) return different counts and the agent has something to ask about.
+         [(1, 12000, "default"), (2, 30000, "default"), (3, 15000, "paid"), (4, 8000, "default"),
+          (5, 16000, "default"), (6, 19000, "default"), (7, 22000, "default"), (8, 27000, "default"),
+          (9, 21000, "paid"), (10, 5000, "default")]),
         ("retail", "CREATE TABLE orders(id INTEGER PRIMARY KEY, total INTEGER, status TEXT)",
          [(1, 110, "paid"), (2, 270, "paid"), (3, 390, "refunded"), (4, 30, "paid")])
     ]:
         path = root / (domain+".sqlite")
-        if not path.exists():
-            with sqlite3.connect(path) as con:
-                con.execute(ddl)
-                con.executemany("INSERT INTO "+("loans" if domain=="banking" else "orders")+" VALUES (?,?,?)", rows)
+        path.unlink(missing_ok=True)  # always rebuild, so an old copy never hides new demo rows
+        with sqlite3.connect(path) as con:
+            con.execute(ddl)
+            con.executemany("INSERT INTO "+("loans" if domain=="banking" else "orders")+" VALUES (?,?,?)", rows)
     records = []
     for i, (q, domain, category) in enumerate([(BANK, "banking", "ambiguous"), (COUNT, "banking", "clear"),
             (MISSING, "banking", "unanswerable"), (ORDERS, "retail", "ambiguous"), (SAME, "retail", "ambiguous")]):
