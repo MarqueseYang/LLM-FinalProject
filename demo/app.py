@@ -22,7 +22,11 @@ mode = b.selectbox("Candidate source", ["Fixed examples","Live model"])
 policy = c.selectbox("Decision strategy", STRATEGIES, index=4)
 k = st.slider("Consensus threshold k (N = 5; experiments use 5)",1,5,5)
 questions = [BANK,COUNT,MISSING] if domain=="banking" else [ORDERS,SAME]
-q = st.selectbox("Example question",questions) if mode=="Fixed examples" else st.text_input("Database question",questions[0])
+if mode=="Fixed examples":
+    q = st.selectbox("Example question",questions)
+else:
+    example = st.selectbox("Example question (edit it below or type your own)",questions)
+    q = st.text_input("Database question",example,key="live_q_"+example)
 key = (domain, mode, q)
 if st.button("Generate candidates",disabled=not q.strip()):
     st.session_state.pop("run",None)
