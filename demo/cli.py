@@ -114,7 +114,10 @@ def main():
     if questions is None:
         print("Example questions:\n" + "\n".join(f"  - {q}" for q in EXAMPLES[a.domain]))
     while True:
-        q = questions.pop(0) if questions else (None if a.question else input("\nQuestion (empty line to quit): ").strip())
+        try:
+            q = questions.pop(0) if questions else (None if a.question else input("\nQuestion (empty line to quit): ").strip())
+        except EOFError:
+            return
         if not q:
             return
         try:

@@ -121,7 +121,7 @@ Open the local URL that Streamlit prints. The **Fixed examples** mode replays st
 
 Walkthrough (expected behavior):
 
-1. Domain **banking**, *Fixed examples*, strategy **S4**, k = **5** (the experiments' setting) → *Generate candidates*. The largest cluster has 3 votes (< 5), so the agent asks. Choose the second threshold → answer is **1**.
+1. Domain **banking**, *Fixed examples*, strategy **S4**, k = **5** (the experiments' setting) → *Generate candidates*. The largest cluster has 3 votes (< 5), so the agent asks. Choose the second threshold → answer is **2** (the first would give 6).
 2. Change k to **3** (same candidates are reused) → the agent answers directly with **2**.
 3. Domain **retail**, "very large orders": both readings return **1** on the demo data, so the agent does not need to ask.
 4. The credit-score question takes the **unanswerable** branch (the schema has no credit score).
