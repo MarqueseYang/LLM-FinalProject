@@ -155,7 +155,7 @@ Oracle-ask & $0.534\pm.004$ & 1.000 & $0.922\pm.017$ & $0.959\pm.009$ & 0.461 & 
 \textbf{Cost of asking.} The agent needs a median of 15.2\,s per question (P95 22.8\,s; machine time, measured while several runs shared the GPUs), almost all of it in generation, execution and repair, which every strategy shares. S4 adds no model call because it reuses the executed candidates; S2 and S3 add one judgment call (about 0.3\,s at the median). The larger cost is the user's turn. Per question asked, S4 yields 0.029 extra correct answers on AMBROSIA (one per 34 questions) against 0.011 for S1 (one per 93); on PRACTIQ the figures are 0.209 and 0.097 (one per 5 and per 10). The simulator answers in about 0.1--0.2\,s, so these timings do not include a person's reading time.
 
 \subsection{Where the errors are}
-Figure~\ref{fig:outcomes} decomposes the outcomes. For 35\% of items the intended result is not among the candidates, and for another 8\% no candidate survives or the gate refuses an answerable question: 43\% of items cannot be fixed by any asking policy. The room that asking can address is the 6\% that S0 answers with the wrong cluster; the oracle recovers most of them but loses about half as many to simulated-user mistakes. Asking also has a cost of its own: under S4 the simulated user picks a wrong option about twice as often as under the oracle, because S4 also asks on clear questions.
+Figure~\ref{fig:outcomes} decomposes the outcomes. For 35\% of items the intended result is not among the candidates, and for another 7\% no candidate survives or the gate refuses an answerable question: 42\% of items cannot be fixed by any asking policy. The room that asking can address is the 6--7\% that S0 answers with the wrong cluster; the oracle recovers most of them but loses about half as many to simulated-user mistakes. Asking also has a cost of its own: under S4 the simulated user picks a wrong option about twice as often as under the oracle, because S4 also asks on clear questions.
 
 \begin{figure}[t]
 \centering
@@ -166,9 +166,9 @@ Figure~\ref{fig:outcomes} decomposes the outcomes. For 35\% of items the intende
 
 \subsection{RQ3: the limit is candidate diversity}
 \label{sec:followups}
-The clear rewrite of each ambiguous question asks for the same intended result, which gives a paired comparison: the intended result is among the candidates for 0.72 of clear rewrites but only 0.43 of their ambiguous originals (runs: 0.72/0.73/0.72 vs.\ 0.42/0.44/0.42). On 51--57\% of ambiguous questions every candidate returns the same result, so S4 has nothing to detect and the unchosen reading, often the intended one, is missing.
+The clear rewrite of each ambiguous question asks for the same intended result, which gives a paired comparison: the intended result is among the candidates for 0.72 of clear rewrites but only 0.43 of their ambiguous originals (runs: 0.72/0.73/0.72 vs.\ 0.42/0.44/0.42). On 54\% of ambiguous questions (mean of 3 runs) every candidate returns the same result, so S4 has nothing to detect and the unchosen reading, often the intended one, is missing.
 
-\textbf{More samples do not help.} With $N \in \{3, 5, 8\}$ (Table~\ref{tab:ablation}, Fig.~\ref{fig:diversity}) coverage stays at 0.54--0.56 and the number of distinct results per item at about 1.6; at $N{=}8$ candidates agree \emph{more} often on ambiguous questions (0.64 vs.\ 0.56) and accuracy drops by about one point for every strategy. Repair rounds and result previews change EX by under one point.
+\textbf{More samples do not help.} With $N \in \{3, 5, 8\}$ (Table~\ref{tab:ablation}, Fig.~\ref{fig:diversity}) coverage stays at 0.54--0.56 and the number of distinct results per item at 1.5--1.6; at $N{=}8$ candidates agree \emph{more} often on ambiguous questions (0.65 vs.\ 0.54 at $N{=}5$) and accuracy drops by about one point for every strategy. Repair rounds and result previews change EX by under one point.
 
 \begin{figure}[t]
 \centering
