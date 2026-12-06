@@ -117,15 +117,16 @@ All 16 tests should pass. They need no API key or GPU: live mode is tested again
 streamlit run demo/app.py
 ```
 
-Open the local URL that Streamlit prints. The **Fixed examples** mode replays stored model outputs, so it costs nothing and needs no key.
+Open the local URL that Streamlit prints. **Prepared candidates (no model)** executes hand-written SQL candidates on the selected SQLite database and needs no API key.
 
 Walkthrough (expected behavior):
 
-1. Domain **banking**, *Fixed examples*, strategy **S4**, k = **5** (the experiments' setting) → *Generate candidates*. The largest cluster has 3 votes (< 5), so the agent asks. Choose the second threshold → answer is **2** (the first would give 6).
-2. Change k to **3** (same candidates are reused) → the agent answers directly with **2**.
+1. Domain **banking**, *Prepared candidates (no model)*, strategy **S4**, k = **5** (the experiments' setting) → *Generate candidates*. The largest cluster has 3 votes (< 5), so the agent asks. Choose the second threshold → answer is **2** (the first would give 6).
+2. Change k to **3** (same candidates are reused) → the agent answers directly with **6**.
 3. Domain **retail**, "very large orders": both readings return **1** on the demo data, so the agent does not need to ask.
 4. The credit-score question takes the **unanswerable** branch (the schema has no credit score).
-5. **Live model** mode accepts any English question about the selected database. It needs one OpenAI-compatible endpoint in the `GEN_*` variables (no simulator; you are the user).
+5. Domain **PRACTIQ · singer**, **S4**, **k = 5**: generate candidates for “What are the names of the singers who are not French citizens?” The prepared candidates split 3–2 over `Artist_Name` and `Performer_Name`. Choose `Performer_Name` to see the benchmark's intended answer. The demo queries the reviewed SQLite snapshot for item `practiq-b9-amb-09`.
+6. **Live model** mode accepts any English question about the selected database. It needs one OpenAI-compatible endpoint in the `GEN_*` variables (no simulator; you are the user). On S4 the decision depends on the live candidates' execution results.
 
 **Live command-line demo on NYU HPC (the experiments' 32B model).** A laptop with 8 GB of memory is too small for a 7B model with this pipeline. On HPC, open an OOD interactive session with **one GPU** (partition `c12m85-a100-1`), open its terminal, and from the repository root run:
 

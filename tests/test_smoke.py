@@ -62,6 +62,22 @@ class StreamlitApp(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         self.assertIn("Which interpretation did you mean?", [s.value for s in at.subheader])
 
+    def test_singer_clarification_uses_benchmark_snapshot(self):
+        from streamlit.testing.v1 import AppTest
+        at = AppTest.from_file(str(_ROOT / "demo" / "app.py"), default_timeout=60).run()
+        at.selectbox[0].select("singer").run()
+        at.button[0].click().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(list(at.table[0].value["votes"]), [3, 2])
+        for option, column, first_name in [(0, "Artist_Name", "Susanne Klatten"),
+                                           (1, "Performer_Name", "Abigail Johnson")]:
+            at.radio[0].set_value(option).run()
+            self.assertEqual(len(at.exception), 0)
+            answer = at.dataframe[0].value
+            self.assertEqual(list(answer.columns), [column])
+            self.assertEqual(len(answer), 7)
+            self.assertIn(first_name, answer[column].tolist())
+
 
 class _MockLLM(http.server.BaseHTTPRequestHandler):
     """Answers every structured call the agent makes with a plausible JSON object."""

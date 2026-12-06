@@ -14,9 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from agent import STRATEGIES, context, decision, options, prepare
-from fixtures import BANK, COUNT, DEMO, MISSING, ORDERS, SAME, Fixed, init
+from fixtures import DATABASES, EXAMPLES, Fixed, init
 
-EXAMPLES = {"banking": [BANK, COUNT, MISSING], "retail": [ORDERS, SAME]}
 WIDTH = 100
 
 
@@ -49,7 +48,7 @@ def ask_choice(n):
 
 
 def run(model, domain, question, strategy, k):
-    path = DEMO / (domain + ".sqlite")
+    path = DATABASES[domain]
     ctx = context(path, domain, question)
     print(f"\n» {question}")
     print("  Checking the schema, generating 5 candidate queries, executing and verifying them…", flush=True)

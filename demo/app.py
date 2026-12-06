@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import streamlit as st
 from agent import context, decision, options, prepare, STRATEGIES
-from fixtures import BANK, ORDERS, COUNT, MISSING, SAME, Fixed, DEMO, init
+from fixtures import DATABASES, EXAMPLES, Fixed, init
 from models import Chat, Live
 
 
@@ -17,12 +17,14 @@ st.set_page_config(page_title="Clarify Before You Query", layout="wide")
 setup()
 st.title("Clarify Before You Query")
 a,b,c = st.columns(3)
-domain = a.selectbox("Domain", ["banking","retail"])
-mode = b.selectbox("Candidate source", ["Fixed examples","Live model"])
+domain = a.selectbox("Domain", list(EXAMPLES),
+                     format_func=lambda d: "PRACTIQ · singer" if d == "singer" else d)
+prepared_mode = "Prepared candidates (no model)"
+mode = b.selectbox("Candidate source", [prepared_mode, "Live model"])
 policy = c.selectbox("Decision strategy", STRATEGIES, index=4)
 k = st.slider("Consensus threshold k (N = 5; experiments use 5)",1,5,5)
-questions = [BANK,COUNT,MISSING] if domain=="banking" else [ORDERS,SAME]
-if mode=="Fixed examples":
+questions = EXAMPLES[domain]
+if mode == prepared_mode:
     q = st.selectbox("Example question",questions)
 else:
     example = st.selectbox("Example question (edit it below or type your own)",questions)
@@ -31,18 +33,19 @@ key = (domain, mode, q)
 if st.button("Generate candidates",disabled=not q.strip()):
     st.session_state.pop("run",None)
     try:
-        model = Fixed() if mode=="Fixed examples" else Live(Chat("GEN"))
-        path = DEMO/(domain+".sqlite")
+        model = Fixed() if mode == prepared_mode else Live(Chat("GEN"))
+        path = DATABASES[domain]
         ctx = context(path,domain,q)
-        wait = "Generating, executing and checking 5 candidate queries" + ("" if mode=="Fixed examples" else " (about 15-60 s with a live model)") + "..."
+        wait = ("Executing 5 prepared candidate queries..." if mode == prepared_mode else
+                "Generating, executing and checking 5 candidate queries (about 15-60 s with a live model)...")
         with st.spinner(wait):
             trace = prepare(model,path,ctx)
             judgments = [model.judge(ctx,s) for s in ("S2","S3")] if trace.groups else [None,None]
         st.session_state.run = (key,trace,judgments)
     except KeyError as e:
-        st.error(f"Live model is not configured: missing environment variable {e}. Set GEN_BASE_URL, GEN_API_KEY and GEN_MODEL (see README section 2), or use Fixed examples.")
+        st.error(f"Live model is not configured: missing environment variable {e}. Set GEN_BASE_URL, GEN_API_KEY and GEN_MODEL (see README section 2), or use {prepared_mode}.")
     except Exception as e:
-        st.error(f"The run failed: {e}. Try again, or switch to Fixed examples.")
+        st.error(f"The run failed: {e}.")
 if "run" in st.session_state and st.session_state.run[0]==key:
     _, t, judges = st.session_state.run
     if t.history:

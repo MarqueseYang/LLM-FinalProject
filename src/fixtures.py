@@ -1,4 +1,4 @@
-"""Two tiny domains for teaching; these fixed responses are never benchmark data."""
+"""Prepared demo candidates, teaching fixtures and demo database locations."""
 import json
 import sqlite3
 from pathlib import Path
@@ -11,6 +11,13 @@ ORDERS = "How many large orders did we receive?"
 COUNT = "How many loans are in default?"
 SAME = "How many very large orders are there?"
 MISSING = "What is the average credit score of borrowers?"
+SINGER = "What are the names of the singers who are not French citizens?"
+EXAMPLES = {"banking": [BANK, COUNT, MISSING], "retail": [ORDERS, SAME], "singer": [SINGER]}
+DATABASES = {
+    "banking": DEMO / "banking.sqlite",
+    "retail": DEMO / "retail.sqlite",
+    "singer": ROOT / "data" / "practiq" / "databases" / "practiq-b9-amb-09.sqlite",
+}
 CASES = {
     BANK: ("banking", "loans", "amount", "status='default' AND ", (10000, 25000)),
     ORDERS: ("retail", "orders", "total", "", (100, 250)),
@@ -19,6 +26,11 @@ CASES = {
 
 
 def candidates(q):
+    if q == SINGER:
+        return [Draft(interpretation=f"Use {column} for the singer's name",
+                      assumptions=[f"'names' refers to {column}"],
+                      sql=f"SELECT {column} FROM singer WHERE Citizenship != 'France'")
+                for column in ("Artist_Name", "Performer_Name")]
     if q == COUNT:
         return [Draft(interpretation="Count all defaulted loans", assumptions=[], sql=
                       "SELECT COUNT(*) FROM loans WHERE status='default'")]

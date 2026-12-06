@@ -7,5 +7,8 @@
   "retail": [
     {"question": "How many large orders did we receive?", "expected": "ambiguous: total >= 100 vs >= 250"},
     {"question": "How many very large orders are there?", "expected": "ambiguous wording, but both readings return 1 on the demo data"}
+  ],
+  "singer": [
+    {"question": "What are the names of the singers who are not French citizens?", "expected": "PRACTIQ practiq-b9-amb-09: prepared candidates form two clusters (3 Artist_Name, 2 Performer_Name). S4 at k=5 asks which name column to return."}
   ]
 }
