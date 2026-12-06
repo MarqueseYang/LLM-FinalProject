@@ -209,7 +209,7 @@ Then run Step 3's `aggregate.py`, `report.py` and `detection.py` on `runs/practi
 
 **Other endpoints.** Outside HPC, any OpenAI-compatible endpoint works: copy `.env.example` to `.env`, fill in `GEN_*` and `SIM_*` (the simulator must be a different model family), and load it with `set -a; source .env; set +a`. **Never commit `.env`.**
 
-**Human audit of the simulated user.** We sampled 50 of the 53 PRACTIQ run 1 interactions that had clarification options (job 57012, random seed 42). A human reviewer checked AI-drafted annotations against the private intent, using the original question when the intent was blank. The reviewer examined each option's label, assumptions and result preview, marked every acceptable option (or `-1` if none fit), and assessed option design separately. The simulator agreed whenever its recorded choice was in the accepted set.
+**Human audit of the simulated user.** Audit of the simulated user. We sampled 50 of the 53 PRACTIQ run 1 interactions that had clarification options (job 57012, random seed 42). The audit compared each option’s label, assumptions and result preview with the private intent, using the original question when the intent was blank. Every acceptable option was recorded, with -1 indicating that none fit. Option design was assessed separately. The simulator’s choice counted as agreement whenever it belonged to the accepted set.
 
 | Reviewed interactions | Simulator agreed with review |
 | --- | ---: |

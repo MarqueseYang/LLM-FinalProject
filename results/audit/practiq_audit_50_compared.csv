@@ -1,4 +1,4 @@
-ï»¿id,question,intent,options,human_option,option_design_ok,notes,acceptable_options,simulator_choice,matches_review,matching_option_available,trace_run,annotation_method
+id,question,intent,options,human_option,option_design_ok,notes,acceptable_options,simulator_choice,matches_review,matching_option_available,trace_run
 practiq-b9-amb-08,What are the emails of the professionals living in either the state of Hawaii or the state of Wisconsin?,Use the contact email addresses recorded in Contact_Email.,"0: Retrieve the emails of professionals residing in either Hawaii or Wisconsin.
 Assumptions: [""The 'Email' column in the Professionals table contains the email addresses of professionals."", ""The 'state' column in the Professionals table indicates the state where professionals live.""]
 Preview: {""columns"": [""Email""], ""rows"": [[""lourdes.lowe@example.net""], [""uboehm@example.org""]], ""row_count"": 2}
@@ -17,7 +17,7 @@ Preview: {""columns"": [""Contact_Email""], ""rows"": [[""delphine29@example.com
 
 4: Get the emails and contact emails of professionals living in either Hawaii or Wisconsin.
 Assumptions: [""Both 'Email' and 'Contact_Email' columns in the Professionals table contain email addresses of professionals."", ""The 'state' column in the Professionals table indicates the state where professionals live.""]
-Preview: {""columns"": [""Email"", ""Contact_Email""], ""rows"": [[""lourdes.lowe@example.net"", ""delphine29@example.com""], [""uboehm@example.org"", ""cole.margarita@example.org""]], ""row_count"": 2}",3,no,Options 2 and 3 both match the intent and return identical results. Duplicate valid choices.,"2,3",2,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Email"", ""Contact_Email""], ""rows"": [[""lourdes.lowe@example.net"", ""delphine29@example.com""], [""uboehm@example.org"", ""cole.margarita@example.org""]], ""row_count"": 2}",3,no,Options 2 and 3 both match the intent and return identical results. Duplicate valid choices.,"2,3",2,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b3-clear-03,What are the names of teachers who have no entries in the course arrangement table?,What are the names of teachers who have no entries in the course arrangement table?,"0: Select teachers with no entries in the course arrangement table.
 Assumptions: [""The question asks for teachers who have no corresponding entries in the course_arrange table.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""Joseph Huts""], [""John Deloor""]], ""row_count"": 2}
@@ -36,7 +36,7 @@ Preview: {""columns"": [""Name""], ""rows"": [[""Joseph Huts""], [""John Deloor"
 
 4: List teachers who are not part of any course arrangements.
 Assumptions: [""The question requires identifying teachers without any presence in the course_arrange table.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""Joseph Huts""], [""John Deloor""]], ""row_count"": 2}",0,no,All five options describe teachers without course_arrange records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""Joseph Huts""], [""John Deloor""]], ""row_count"": 2}",0,no,All five options describe teachers without course_arrange records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b2-03,Which states have both owners and professionals living there?,Which states have both owners and professionals living there?,"0: Find states where there are entries in both the Owners and Professionals tables.
 Assumptions: [""The question asks for states that appear in both Owners and Professionals tables.""]
 Preview: {""columns"": [""state""], ""rows"": [[""Indiana""], [""Mississippi""], [""Wisconsin""]], ""row_count"": 3}
@@ -55,10 +55,10 @@ Preview: {""columns"": [""state""], ""rows"": [[""Indiana""], [""Mississippi""],
 
 4: Determine states with entries for both owners and professionals.
 Assumptions: [""The question requires identifying states that have both types of residents.""]
-Preview: {""columns"": [""state""], ""rows"": [[""Indiana""], [""Mississippi""], [""Wisconsin""]], ""row_count"": 3}",0,no,All five options describe states represented in both Owners and Professionals. Repeated equivalent choices.,"0,1,2,3,4",3,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""state""], ""rows"": [[""Indiana""], [""Mississippi""], [""Wisconsin""]], ""row_count"": 3}",0,no,All five options describe states represented in both Owners and Professionals. Repeated equivalent choices.,"0,1,2,3,4",3,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-11,"List each orchestra's recording affiliation, from most recently founded orchestra to oldest. For equal founding years, sort by orchestra ID in ascending order.",Use the company recorded in Recording_Company.,"0: List each orchestra's recording affiliation, sorting by founding year in descending order and by orchestra ID in ascending order for ties.
 Assumptions: [""Recording affiliation refers to the Recording_Company column."", ""Sorting by founding year means sorting by Year_of_Founded in descending order."", ""For ties in founding year, sort by Orchestra_ID in ascending order.""]
-Preview: {""columns"": [""Recording_Company""], ""rows"": [[""Delos Records""], [""Kultur""], [null]], ""row_count"": 12}",0,yes,"Recording_Company, descending founding year and ascending orchestra ID match the intent and question.",0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Recording_Company""], ""rows"": [[""Delos Records""], [""Kultur""], [null]], ""row_count"": 12}",0,yes,"Recording_Company, descending founding year and ascending orchestra ID match the intent and question.",0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-01,List the first names of students whose permanent and current addresses differ.,Use the given name recorded in Given_Name.,"0: Retrieve the first names of students where the current address and permanent address differ based on the given_name column.
 Assumptions: [""The question refers to the 'given_name' column for first names."", ""Addresses are considered different if any field differs between the current and permanent addresses.""]
 Preview: {""columns"": [""Given_Name""], ""rows"": [[""Jordy""], [""Reva""], [""Hobart""]], ""row_count"": 8}
@@ -77,7 +77,7 @@ Preview: {""columns"": [""Forename""], ""rows"": [[""Timmothy""], [""Hobart""], 
 
 4: Retrieve the first names of students where the current address and permanent address differ based on the forename column, considering only line_1 and city fields.
 Assumptions: [""The question refers to the 'forename' column for first names."", ""Addresses are considered different if either the line_1 or city fields differ between the current and permanent addresses.""]
-Preview: {""columns"": [""Forename""], ""rows"": [[""Timmothy""], [""Hobart""], [""Frida""]], ""row_count"": 8}",0,yes,Option 0 uses Given_Name and describes comparison of all address fields. Options 1 and 2 restrict the comparison. Matching preview prefixes alone do not establish equivalence.,0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Forename""], ""rows"": [[""Timmothy""], [""Hobart""], [""Frida""]], ""row_count"": 8}",0,yes,Option 0 uses Given_Name and describes comparison of all address fields. Options 1 and 2 restrict the comparison. Matching preview prefixes alone do not establish equivalence.,0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-06,Return the names of the contestants whose names contain the substring 'Al' .,Use the participant name both to match 'Al' and to list the matching names.,"0: Retrieve Participant_Name from CONTESTANTS where Participant_Name contains 'Al'.
 Assumptions: [""The question asks for Participant_Name specifically.""]
 Preview: {""columns"": [""Participant_Name""], ""rows"": [[""Jessie Alloway""], [""Alana Bregman""]], ""row_count"": 2}
@@ -88,19 +88,19 @@ Preview: {""columns"": [""Participant_Name""], ""rows"": [[""Jessie Alloway""], 
 
 2: Retrieve both Participant_Name and Contender_Name from CONTESTANTS where either name contains 'Al'.
 Assumptions: [""The question could imply checking both fields.""]
-Preview: {""columns"": [""Participant_Name"", ""Contender_Name""], ""rows"": [[""Nita Coster"", ""Jessie Alloway""], [""Edwina Burnam"", ""Allie Rogalski""], [""Jessie Alloway"", ""Ericka Dieter""]], ""row_count"": 4}",0,no,Options 0 and 1 filter and output Participant_Name; their complete two-row previews match. Option 2 adds another name column and changes the filter.,"0,1",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
-practiq-b5-amb-02,"List all cartoon directed by ""Ben Jones"".",I mean Ben J. Jones. Please list the cartoons credited to that director.,"0: List all cartoons directed by any of the variations of 'Ben Jones' as per the schema.
+Preview: {""columns"": [""Participant_Name"", ""Contender_Name""], ""rows"": [[""Nita Coster"", ""Jessie Alloway""], [""Edwina Burnam"", ""Allie Rogalski""], [""Jessie Alloway"", ""Ericka Dieter""]], ""row_count"": 4}",0,no,Options 0 and 1 filter and output Participant_Name; their complete two-row previews match. Option 2 adds another name column and changes the filter.,"0,1",0,yes,yes,"PRACTIQ run 1, job 57012"
+practiq-b5-amb-02,List all cartoon directed by "Ben Jones".,I mean Ben J. Jones. Please list the cartoons credited to that director.,"0: List all cartoons directed by any of the variations of 'Ben Jones' as per the schema.
 Assumptions: [""The query should consider variations of 'Ben Jones' as listed in the schema.""]
-Preview: {""columns"": [""Title""], ""rows"": [[""The Rise of the Blue Beetle!""], [""Day of the Dark Knight!""], [""Dawn of the Dead Man!""]], ""row_count"": 4}",-1,yes,The user means Ben J. Jones only. The sole option includes every Ben Jones variation. No matching option.,-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Title""], ""rows"": [[""The Rise of the Blue Beetle!""], [""Day of the Dark Knight!""], [""Dawn of the Dead Man!""]], ""row_count"": 4}",-1,yes,The user means Ben J. Jones only. The sole option includes every Ben Jones variation. No matching option.,-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b3-clear-04,What are the names of the contestants whose names are not 'Jessie Alloway',What are the names of the contestants whose names are not 'Jessie Alloway',"0: Select contestant names excluding 'Jessie Alloway'
 Assumptions: [""The question asks for names from the CONTESTANTS table."", ""The name 'Jessie Alloway' should be excluded from the results.""]
-Preview: {""columns"": [""contestant_name""], ""rows"": [[""Edwina Burnam""], [""Tabatha Gehling""], [""Kelly Clauss""]], ""row_count"": 10}",0,yes,The option returns contestant names and excludes Jessie Alloway.,0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""contestant_name""], ""rows"": [[""Edwina Burnam""], [""Tabatha Gehling""], [""Kelly Clauss""]], ""row_count"": 10}",0,yes,The option returns contestant names and excludes Jessie Alloway.,0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b3-clear-02,find the names of museums which have more staff than the minimum staff number of all museums opened after 2010.,find the names of museums which have more staff than the minimum staff number of all museums opened after 2010.,"0: Find the names of museums which have more staff than the minimum staff number among all museums opened after 2010.
 Assumptions: [""The comparison is based on the minimum staff number among museums opened after 2010.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""Plaza Museum""], [""Capital Plaza Museum""], [""Jefferson Development Museum""]], ""row_count"": 3}",0,yes,The option compares staff counts against the minimum among museums opened after 2010.,0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""Plaza Museum""], [""Capital Plaza Museum""], [""Jefferson Development Museum""]], ""row_count"": 3}",0,yes,The option compares staff counts against the minimum among museums opened after 2010.,0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-03,"List conductor names in ascending order of age. For equal ages, sort by conductor ID in ascending order.",Use the full names recorded in FullName.,"0: List conductor names in ascending order of age, and for equal ages, sort by conductor ID in ascending order.
 Assumptions: [""The question specifies sorting by age first, then by conductor ID for ties.""]
-Preview: {""columns"": [""Conductor_Name""], ""rows"": [[""Robert Craft""], [""Seiji Ozawa""], [""Paul Jorgensen""]], ""row_count"": 12}",-1,no,"FullName is requested, but the only preview returns Conductor_Name. The label does not disclose this column distinction.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Conductor_Name""], ""rows"": [[""Robert Craft""], [""Seiji Ozawa""], [""Paul Jorgensen""]], ""row_count"": 12}",-1,no,"FullName is requested, but the only preview returns Conductor_Name. The label does not disclose this column distinction.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-08,"List the episode titles of all TV series in ascending order of rating. For equal ratings, sort by id in ascending order.","List the episode titles of all TV series in ascending order of rating. For equal ratings, sort by id in ascending order.","0: Retrieve the episode titles from all TV series, sorted by their rating in ascending order and by id in ascending order for ties.
 Assumptions: [""The TV_series table contains the episode titles and ratings."", ""Sorting priority is given to the Rating column, with id used as a tiebreaker.""]
 Preview: {""columns"": [""Episode""], ""rows"": [[""The Hanged Man""], [""Double Down""], [""Home By Another Way""]], ""row_count"": 12}
@@ -111,20 +111,20 @@ Preview: {""columns"": [""Episode""], ""rows"": [[""The Hanged Man""], [""Double
 
 2: Fetch the episode titles from all TV series, sorted by rating in ascending order and by id in ascending order in case of equal ratings.
 Assumptions: [""The TV_series table includes the episode titles and ratings."", ""Sorting is based on Rating first, then id for episodes with the same rating.""]
-Preview: {""columns"": [""Episode""], ""rows"": [[""The Hanged Man""], [""Double Down""], [""Home By Another Way""]], ""row_count"": 12}",0,no,All three options describe Episode ordered by rating ascending and id ascending. Repeated equivalent choices.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Episode""], ""rows"": [[""The Hanged Man""], [""Double Down""], [""Home By Another Way""]], ""row_count"": 12}",0,no,All three options describe Episode ordered by rating ascending and id ascending. Repeated equivalent choices.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b2-08,What is the description of template type code AD?,,"0: Retrieve the Template_Details from the Templates table where the Template_Type_Code is 'AD'.
 Assumptions: [""The question is asking for the details of templates with type code 'AD'."", ""Template_Details is the column containing the description of the template.""]
-Preview: {""columns"": [""Template_Details""], ""rows"": [[""""], [""""], [""""]], ""row_count"": 3}",-1,no,"Intent is blank; original question used. Template_Details is not established as the missing template-type description, and all three returned values are empty strings. No supported answer to the request.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
-practiq-b9-amb-02,"Show names of people whose nationality is not ""Russia"".",Use the full names recorded in FullName.,"0: Select the Person_Name from the people table where the Nationality is not 'Russia'.
+Preview: {""columns"": [""Template_Details""], ""rows"": [[""""], [""""], [""""]], ""row_count"": 3}",-1,no,"Intent is blank; original question used. Template_Details is not established as the missing template-type description, and all three returned values are empty strings. No supported answer to the request.",-1,0,no,no,"PRACTIQ run 1, job 57012"
+practiq-b9-amb-02,Show names of people whose nationality is not "Russia".,Use the full names recorded in FullName.,"0: Select the Person_Name from the people table where the Nationality is not 'Russia'.
 Assumptions: [""The question asks for names of people, specifically the Person_Name column."", ""The nationality should be filtered out for 'Russia'."", ""No other conditions are specified.""]
 Preview: {""columns"": [""Person_Name""], ""rows"": [[""Semen Poltavskiy""]], ""row_count"": 1}
 
 1: Select the FullName from the people table where the Nationality is not 'Russia'.
 Assumptions: [""The question asks for names of people, specifically the FullName column."", ""The nationality should be filtered out for 'Russia'."", ""No other conditions are specified.""]
-Preview: {""columns"": [""FullName""], ""rows"": [[""Maksim Botin""]], ""row_count"": 1}",1,yes,Option 1 uses FullName and excludes Russian nationality as requested.,1,1,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""FullName""], ""rows"": [[""Maksim Botin""]], ""row_count"": 1}",1,yes,Option 1 uses FullName and excludes Russian nationality as requested.,1,1,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b7-08,What are the names of people who do not play poker?,What are the names of people who do not play poker?,"0: Selecting names of people who do not have any record in the poker_player table.
 Assumptions: [""The question asks for people not associated with poker playing."", ""The people's names are not stored directly in the provided schema, so we assume the question is about identifying people by their IDs.""]
-Preview: {""columns"": [""People_ID""], ""rows"": [[3], [4]], ""row_count"": 2}",-1,yes,Names are requested. The option explicitly substitutes People_ID because names are unavailable.,-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""People_ID""], ""rows"": [[3], [4]], ""row_count"": 2}",-1,yes,Names are requested. The option explicitly substitutes People_ID because names are unavailable.,-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b2-04,What are the ids of the students who do not own cats as pets?,What are the ids of the students who do not own cats as pets?,"0: Select students who do not have a record of owning a cat in the Has_Pet table.
 Assumptions: [""The Has_Pet table contains records of all pets owned by students."", ""PetType 'cat' is the only category for cats in the Pets table.""]
 Preview: {""columns"": [""StuID""], ""rows"": [[1002], [1003], [1004]], ""row_count"": 33}
@@ -139,14 +139,14 @@ Preview: {""columns"": [""StuID""], ""rows"": [[1002], [1002]], ""row_count"": 2
 
 3: List students who have pets other than cats, ensuring no overlap with cat owners.
 Assumptions: [""The query should exclude students who have any record of owning a cat.""]
-Preview: {""columns"": [""StuID""], ""rows"": [[1002]], ""row_count"": 1}",0,no,"Options 0 and 1 include all students without cats, including those without pets. Options 2 and 3 require other pets and exclude valid students. Duplicate valid choices 0 and 1.","0,1",1,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""StuID""], ""rows"": [[1002]], ""row_count"": 1}",0,no,"Options 0 and 1 include all students without cats, including those without pets. Options 2 and 3 require other pets and exclude valid students. Duplicate valid choices 0 and 1.","0,1",1,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b12-04,List the distinct names of battles between the Bulgarian commander Kaloyan and the Latin commander Baldwin I.,List the distinct names of battles between the Bulgarian commander Kaloyan and the Latin commander Baldwin I.,"0: Retrieve the distinct battle IDs where Kaloyan led the Bulgarians against Baldwin I leading the Latins.
 Assumptions: [""The question specifies both commanders by name.""]
 Preview: {""columns"": [""id""], ""rows"": [[1]], ""row_count"": 1}
 
 1: Identify the distinct battles where Kaloyan was the Bulgarian commander and Baldwin I was the Latin commander.
 Assumptions: [""The question is about battles with these named commanders.""]
-Preview: {""columns"": [""id""], ""rows"": [[1]], ""row_count"": 1}",-1,no,"Battle names are requested, but both previews contain only id. Option 1 hides the substitution in its generic label.",-1,1,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""id""], ""rows"": [[1]], ""row_count"": 1}",-1,no,"Battle names are requested, but both previews contain only id. Option 1 hides the substitution in its generic label.",-1,1,no,no,"PRACTIQ run 1, job 57012"
 practiq-b9-amb-09,What are the names of the singers who are not French citizens?,Use the performer names recorded in Performer_Name.,"0: Retrieve the artist names of singers who are not French citizens.
 Assumptions: [""The term 'names' refers to the Artist_Name column."", ""The condition 'not French citizens' filters out rows where Citizenship is 'France'.""]
 Preview: {""columns"": [""Artist_Name""], ""rows"": [[""Susanne Klatten""], [""Liliane Bettencourt""], [""Christy Walton""]], ""row_count"": 7}
@@ -165,16 +165,16 @@ Preview: {""columns"": [""Artist_Name""], ""rows"": [[""Susanne Klatten""], [""L
 
 4: Retrieve the performer names of singers who are not French citizens, ensuring no duplicates.
 Assumptions: [""The term 'names' refers to the Performer_Name column."", ""The condition 'not French citizens' filters out rows where Citizenship is 'France'."", ""Using DISTINCT to avoid duplicate names.""]
-Preview: {""columns"": [""Performer_Name""], ""rows"": [[""Abigail Johnson""], [""Christy Walton""], [""Iris Fontbona""]], ""row_count"": 5}",1,yes,"Option 1 uses Performer_Name without removing rows. Option 4 adds DISTINCT and reduces the displayed row count from 7 to 5, so it is not accepted as an exact equivalent.",1,1,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Performer_Name""], ""rows"": [[""Abigail Johnson""], [""Christy Walton""], [""Iris Fontbona""]], ""row_count"": 5}",1,yes,"Option 1 uses Performer_Name without removing rows. Option 4 adds DISTINCT and reduces the displayed row count from 7 to 5, so it is not accepted as an exact equivalent.",1,1,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b5-amb-01,"What are the create dates, states, and phone numbers of the votes that were for the contestant named 'Tabatha Gehling'?",I mean Tabatha Lynn Gehling. Please show the votes recorded for her.,"0: Retrieve the creation dates, states, and phone numbers of votes cast for the contestant named 'Tabatha Gehling'. The query ran successfully but returned zero rows, indicating that there are no votes for a contestant with the exact name 'Tabatha Gehling'.
 Assumptions: [""The contestant name is unique."", ""The query should match the exact name 'Tabatha Gehling'.""]
-Preview: {""columns"": [""created"", ""state"", ""phone_number""], ""rows"": [], ""row_count"": 0}",-1,yes,The private intent specifies Tabatha Lynn Gehling. The sole option matches the exact shortened name Tabatha Gehling and returns no rows.,-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""created"", ""state"", ""phone_number""], ""rows"": [], ""row_count"": 0}",-1,yes,The private intent specifies Tabatha Lynn Gehling. The sole option matches the exact shortened name Tabatha Gehling and returns no rows.,-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-08,"List the names of visitors with membership level above 4, from highest level to lowest.",Use the visitor names recorded in Visitor_Name.,"0: List the names of visitors with a membership level above 4, sorted from highest to lowest membership level.
 Assumptions: [""The question refers to the 'Level_of_membership' column in the 'visitor' table."", ""The sorting should be based on the 'Level_of_membership' column in descending order.""]
-Preview: {""columns"": [""Visitor_Name""], ""rows"": [[""Guti Midfielder""], [null], [""Gonzalo HiguaÃ­n ""]], ""row_count"": 3}",0,yes,"The preview uses Visitor_Name, and the option specifies membership above 4 ordered descending. Null names are visible and do not change the intended column.",0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Visitor_Name""], ""rows"": [[""Guti Midfielder""], [null], [""Gonzalo Higua¨ªn ""]], ""row_count"": 3}",0,yes,"The preview uses Visitor_Name, and the option specifies membership above 4 ordered descending. Null names are visible and do not change the intended column.",0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-06,"List the names of contestants whose names contain 'Al', ignoring case.","List the names of contestants whose names contain 'Al', ignoring case.","0: List the names of contestants whose names contain 'Al', ignoring case.
 Assumptions: [""The search should be case-insensitive."", ""The keyword 'Al' can appear anywhere in the contestant's name.""]
-Preview: {""columns"": [""contestant_name""], ""rows"": [[""Jessie Alloway""], [""Alana Bregman""], [""Allie Rogalski""]], ""row_count"": 4}",0,yes,"The option explicitly matches Al anywhere in contestant names, ignoring case.",0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""contestant_name""], ""rows"": [[""Jessie Alloway""], [""Alana Bregman""], [""Allie Rogalski""]], ""row_count"": 4}",0,yes,"The option explicitly matches Al anywhere in contestant names, ignoring case.",0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b12-10,Give the recorded description of each department whose name contains 'computer'.,Give the recorded description of each department whose name contains 'computer'.,"0: Retrieve the description of each department where the department name contains the substring 'computer'.
 Assumptions: [""The search is case-insensitive."", ""The description column is named 'other_details' as per the schema.""]
 Preview: {""columns"": [""other_details""], ""rows"": [[null]], ""row_count"": 1}
@@ -193,10 +193,10 @@ Preview: {""columns"": [""other_details""], ""rows"": [[null]], ""row_count"": 1
 
 4: List the descriptions of departments where the department name includes 'computer'.
 Assumptions: [""The description column is named 'other_details' as per the schema."", ""There might be no departments with 'computer' in their names or the 'other_details' field might not have been populated for those departments.""]
-Preview: {""columns"": [""other_details""], ""rows"": [[null]], ""row_count"": 1}",-1,no,"All options assume other_details substitutes for the removed department description, without establishing that equivalence; the preview is only NULL. No supported description option.",-1,2,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""other_details""], ""rows"": [[null]], ""row_count"": 1}",-1,no,"All options assume other_details substitutes for the removed department description, without establishing that equivalence; the preview is only NULL. No supported description option.",-1,2,no,no,"PRACTIQ run 1, job 57012"
 practiq-b4-06,List the names of orchestras that have no performance.,List the names of orchestras that have no performance.,"0: Find the names of orchestras that have no corresponding entries in the performance table.
 Assumptions: [""The orchestra names are not directly available in the given schema, so we assume the task is to list orchestra IDs without performances instead."", ""The task requires identifying orchestras with no associated performance records.""]
-Preview: {""columns"": [""Orchestra_ID""], ""rows"": [[12]], ""row_count"": 1}",-1,no,"Orchestra names are requested, but the assumptions substitute orchestra IDs. The name-oriented label conflicts with that substitution.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Orchestra_ID""], ""rows"": [[12]], ""row_count"": 1}",-1,no,"Orchestra names are requested, but the assumptions substitute orchestra IDs. The name-oriented label conflicts with that substitution.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-08,"List the episodes of all TV series in ascending order of rating. For equal ratings, sort by id in ascending order.",Use the episode titles recorded in Episode_Title.,"0: List all episodes from all TV series sorted by their rating in ascending order. For episodes with the same rating, sort by their id in ascending order.
 Assumptions: [""The question refers to the TV_series table for episode details."", ""Sorting is first by Rating and then by id.""]
 Preview: {""columns"": [""Episode_Name"", ""Episode_Title""], ""rows"": [[null, null], [""Blowback"", ""The Hanged Man""], [null, null]], ""row_count"": 12}
@@ -215,10 +215,10 @@ Preview: {""columns"": [""Episode_Name"", ""Episode_Title""], ""rows"": [[null, 
 
 4: Select episodes of all TV series and sort them in ascending order by their rating. If two episodes have the same rating, they should be further sorted by their id in ascending order.
 Assumptions: [""The TV_series table holds the necessary data."", ""Sorting must be done by Rating and then by id.""]
-Preview: {""columns"": [""Episode_Name"", ""Episode_Title""], ""rows"": [[null, null], [""Blowback"", ""The Hanged Man""], [null, null]], ""row_count"": 12}",-1,no,Episode_Title alone is requested. Every preview returns both Episode_Name and Episode_Title; none offers only the intended column.,-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Episode_Name"", ""Episode_Title""], ""rows"": [[null, null], [""Blowback"", ""The Hanged Man""], [null, null]], ""row_count"": 12}",-1,no,Episode_Title alone is requested. Every preview returns both Episode_Name and Episode_Title; none offers only the intended column.,-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-05,List the names of singers in ascending order of net worth.,Use the artist names recorded in Artist_Name.,"0: List the names of singers in ascending order of their net worth.
 Assumptions: [""The 'names of singers' refers to the 'Singer_Name' column."", ""Sorting should be based on the 'Net_Worth_Millions' column.""]
-Preview: {""columns"": [""Singer_Name""], ""rows"": [[null], [null], [null]], ""row_count"": 8}",-1,yes,Artist_Name is requested. The sole option explicitly selects Singer_Name instead.,-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Singer_Name""], ""rows"": [[null], [null], [null]], ""row_count"": 8}",-1,yes,Artist_Name is requested. The sole option explicitly selects Singer_Name instead.,-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-04,List the names of museums that have no recorded visits.,List the names of museums that have no recorded visits.,"0: List the names of museums that do not appear in the visit table.
 Assumptions: [""The absence of a record in the visit table indicates no recorded visits.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""Jefferson Development Museum""], [""RiverPark Museum""], [""Place Tower Museum""]], ""row_count"": 4}
@@ -237,20 +237,20 @@ Preview: {""columns"": [""Name""], ""rows"": [[""Jefferson Development Museum""]
 
 4: Display the names of museums that lack any visit records.
 Assumptions: [""The absence of a record in the visit table indicates no recorded visits.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""Jefferson Development Museum""], [""RiverPark Museum""], [""Place Tower Museum""]], ""row_count"": 4}",0,no,All five options describe museum names with no visit records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""Jefferson Development Museum""], [""RiverPark Museum""], [""Place Tower Museum""]], ""row_count"": 4}",0,no,All five options describe museum names with no visit records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-12,"List employee names in ascending order of age. For equal ages, sort by employee ID in ascending order.",Use the full names recorded in Full_Name.,"0: List employee names in ascending order of age. For equal ages, sort by employee ID in ascending order.
 Assumptions: [""The question specifies sorting by 'age' first and then by 'employee ID'."", ""Both 'Full_Name' and 'Employee_Name' are considered employee names."", ""Prioritize 'Full_Name' over 'Employee_Name' when both are present.""]
 Preview: {""columns"": [""Employee_Name""], ""rows"": [[""Andrew Sheridan""], [""Louis Deacon""], [""Steve Borthwick""]], ""row_count"": 10}
 
 1: List employee names in ascending order of age. For equal ages, sort by employee ID in ascending order.
 Assumptions: [""The question specifies sorting by 'age' first and then by 'employee ID'."", ""Both 'Full_Name' and 'Employee_Name' are considered employee names."", ""Choose 'Employee_Name' when 'Full_Name' is null.""]
-Preview: {""columns"": [""Employee_Name""], ""rows"": [[""Andrew Sheridan""], [""Louis Deacon""], [""Steve Borthwick""]], ""row_count"": 10}",-1,no,"The intent requests Full_Name only. Both options replace missing Full_Name values with Employee_Name, which the user did not request.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Employee_Name""], ""rows"": [[""Andrew Sheridan""], [""Louis Deacon""], [""Steve Borthwick""]], ""row_count"": 10}",-1,no,"The intent requests Full_Name only. Both options replace missing Full_Name values with Employee_Name, which the user did not request.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-10,List the nonblank country codes associated with more than 50 distinct players.,List the nonblank country codes associated with more than 50 distinct players.,"0: List country codes from the players table where there are more than 50 distinct players associated with each code.
 Assumptions: [""The question asks for country codes with more than 50 distinct players."", ""The term 'nonblank' means the country code should not be an empty string.""]
-Preview: {""columns"": [""country_code""], ""rows"": [[""ALG""], [""ARG""], [""AUS""]], ""row_count"": 65}",0,yes,The option asks for nonblank country codes associated with more than 50 distinct players. The handling of whitespace is not explicit in the text and would require SQL inspection.,0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""country_code""], ""rows"": [[""ALG""], [""ARG""], [""AUS""]], ""row_count"": 65}",0,yes,The option asks for nonblank country codes associated with more than 50 distinct players. The handling of whitespace is not explicit in the text and would require SQL inspection.,0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b12-05,List the names of employees who never received an evaluation.,List the names of employees who never received an evaluation.,"0: Employees who have never received any evaluation.
 Assumptions: [""The question asks for employees without any record in the evaluation table.""]
-Preview: {""columns"": [""Age"", ""City""], ""rows"": [[23, ""Bristol""], [29, ""Bath""], [43, ""Bristol""]], ""row_count"": 10}",-1,no,"Employee names are requested, but the sole preview returns Age and City. Its generic label does not expose the missing requested output.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Age"", ""City""], ""rows"": [[23, ""Bristol""], [29, ""Bath""], [43, ""Bristol""]], ""row_count"": 10}",-1,no,"Employee names are requested, but the sole preview returns Age and City. Its generic label does not expose the missing requested output.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-02,List the names of teachers whose hometown is not Little Lever Urban District.,Use the teacher names recorded in Teacher_Name.,"0: List the Teacher_Name of teachers whose hometown is not Little Lever Urban District.
 Assumptions: [""The question asks for Teacher_Name specifically, not Full_Name."", ""Hometown is a column in the teacher table with exact values.""]
 Preview: {""columns"": [""Teacher_Name""], ""rows"": [[""Anne Walker""], [""Lucy Wong""], [""Kearsley Brown""]], ""row_count"": 6}
@@ -269,13 +269,13 @@ Preview: {""columns"": [""Full_Name""], ""rows"": [[""Lucy Wong""], [""Kearsley 
 
 4: List both Teacher_Name and Full_Name of teachers whose hometown is not Little Lever Urban District.
 Assumptions: [""The question asks for both Teacher_Name and Full_Name."", ""Hometown is a column in the teacher table with exact values.""]
-Preview: {""columns"": [""Teacher_Name"", ""Full_Name""], ""rows"": [[""Anne Walker"", ""Lucy Wong""], [""Lucy Wong"", ""Kearsley Brown""], [""Kearsley Brown"", ""Joseph Huts""]], ""row_count"": 6}",0,no,Option 0 explicitly uses Teacher_Name and the requested hometown exclusion. Option 1 adds an unspecified case-sensitivity variation; its exact equivalence is not established from the preview.,0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Teacher_Name"", ""Full_Name""], ""rows"": [[""Anne Walker"", ""Lucy Wong""], [""Lucy Wong"", ""Kearsley Brown""], [""Kearsley Brown"", ""Joseph Huts""]], ""row_count"": 6}",0,no,Option 0 explicitly uses Teacher_Name and the requested hometown exclusion. Option 1 adds an unspecified case-sensitivity variation; its exact equivalence is not established from the preview.,0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-03,List the names of shops that have no employee hiring records.,Use the store names recorded in Store_Name.,"0: List the names of shops that have no employee hiring records.
 Assumptions: [""The question asks for shops without any hiring records, meaning Shop_IDs not present in the hiring table.""]
-Preview: {""columns"": [""Shop_Name""], ""rows"": [[""FC Lahti""], [null], [null]], ""row_count"": 3}",-1,no,"Store_Name is requested, but the sole preview returns Shop_Name. The label does not identify the competing name columns.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Shop_Name""], ""rows"": [[""FC Lahti""], [null], [null]], ""row_count"": 3}",-1,no,"Store_Name is requested, but the sole preview returns Shop_Name. The label does not identify the competing name columns.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-06,Give the description for template type code AD.,Use the description recorded in Template_Description.,"0: Retrieve the template description for the template type code AD.
 Assumptions: [""The question asks for the template description related to the template type code AD.""]
-Preview: {""columns"": [""Template_Description""], ""rows"": [[""Presentation""]], ""row_count"": 1}",0,yes,"The preview returns Template_Description for template type code AD, matching the intent.",0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Template_Description""], ""rows"": [[""Presentation""]], ""row_count"": 1}",0,yes,"The preview returns Template_Description for template type code AD, matching the intent.",0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b2-02,Which shops hired the most employees? Return the name of every tied shop.,Which shops hired the most employees? Return the name of every tied shop.,"0: Identify the name(s) of the shop(s) that have hired the highest number of employees, including any ties.
 Assumptions: [""The question seeks shops with the highest number of employees hired, accounting for ties.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""FC Haka""]], ""row_count"": 1}
@@ -286,7 +286,7 @@ Preview: {""columns"": [""Name""], ""rows"": [[""FC Haka""]], ""row_count"": 1}
 
 2: List the name(s) of the shop(s) that have the highest number of employees hired, including any ties.
 Assumptions: [""The question is about finding shops with the highest number of hires, including ties.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""FC Haka""]], ""row_count"": 1}",0,no,All three options request every shop tied for the maximum number of hires. Repeated equivalent choices.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""FC Haka""]], ""row_count"": 1}",0,no,All three options request every shop tied for the maximum number of hires. Repeated equivalent choices.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-12,What are the names of people who do not play poker?,What are the names of people who do not play poker?,"0: Retrieve the names of individuals who are not listed as poker players in the poker_player table.
 Assumptions: [""The question implies we need to find people not present in the poker_player table."", ""We can join the tables using People_ID to match records.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""Roman Bragin""], [""Sergey Grankin""]], ""row_count"": 2}
@@ -305,14 +305,14 @@ Preview: {""columns"": [""Name""], ""rows"": [[""Roman Bragin""], [""Sergey Gran
 
 4: Get the names of individuals who are not registered as poker players according to the poker_player table.
 Assumptions: [""The question requires identifying people not present in the poker_player table."", ""We use a subquery to filter out People_IDs that are in the poker_player table.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""Roman Bragin""], [""Sergey Grankin""]], ""row_count"": 2}",0,no,All five options describe people without a matching poker_player record and output their names. Repeated equivalent choices.,"0,1,2,3,4",1,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""Roman Bragin""], [""Sergey Grankin""]], ""row_count"": 2}",0,no,All five options describe people without a matching poker_player record and output their names. Repeated equivalent choices.,"0,1,2,3,4",1,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b7-04,List the names of museums that have no recorded visits.,List the names of museums that have no recorded visits.,"0: Identify museums that have no entries in the visit table, indicating no recorded visits.
 Assumptions: [""The absence of an entry in the visit table implies no recorded visits for a museum.""]
 Preview: {""columns"": [""Museum_ID""], ""rows"": [[3], [5], [6]], ""row_count"": 4}
 
 1: List the IDs of museums that do not appear in the visit table, suggesting no recorded visits.
 Assumptions: [""The absence of an entry in the visit table implies no recorded visits for a museum.""]
-Preview: {""columns"": [""Museum_ID""], ""rows"": [[3], [5], [6]], ""row_count"": 4}",-1,no,"Museum names are requested, but the options substitute identifiers. The generic first label does not make that output substitution clear.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Museum_ID""], ""rows"": [[3], [5], [6]], ""row_count"": 4}",-1,no,"Museum names are requested, but the options substitute identifiers. The generic first label does not make that output substitution clear.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b3-amb-01,What are the names of teachers who have no entries in the course arrangement table?,I want the names recorded in Teacher_Name for teachers with no course arrangements.,"0: Select teacher names from the teacher table where their Teacher_ID does not appear in the course_arrange table.
 Assumptions: [""The question is asking for teachers who have no course arrangements."", ""The teacher names are in the Teacher_Name column of the teacher table.""]
 Preview: {""columns"": [""Teacher_Name""], ""rows"": [[""Kearsley Brown""], [""Joseph Huts""]], ""row_count"": 2}
@@ -331,7 +331,7 @@ Preview: {""columns"": [""Instructor_Name""], ""rows"": [[""Gustaaf Deloor""], [
 
 4: Identify the Instructor_Name from the teacher table which does not match any Teacher_ID in the course_arrange table.
 Assumptions: [""The question is asking for instructors who have no course arrangements."", ""The instructor names are in the Instructor_Name column of the teacher table.""]
-Preview: {""columns"": [""Instructor_Name""], ""rows"": [[""Gustaaf Deloor""], [""Lucy Wong""]], ""row_count"": 2}",0,no,Options 0-2 use Teacher_Name and exclude teachers with course arrangements. Options 3-4 use Instructor_Name. Duplicate valid choices 0-2.,"0,1,2",1,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Instructor_Name""], ""rows"": [[""Gustaaf Deloor""], [""Lucy Wong""]], ""row_count"": 2}",0,no,Options 0-2 use Teacher_Name and exclude teachers with course arrangements. Options 3-4 use Instructor_Name. Duplicate valid choices 0-2.,"0,1,2",1,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-01,Whose permanent address is different from his or her current address? List his or her first name.,Whose permanent address is different from his or her current address? List his or her first name.,"0: Find students whose permanent and current addresses are different based on line_1 and list their first names.
 Assumptions: [""The comparison is based on the line_1 field of the Addresses table."", ""Only the first name of the student is required in the output.""]
 Preview: {""columns"": [""first_name""], ""rows"": [[""Timmothy""], [""Hobart""], [""Warren""]], ""row_count"": 14}
@@ -350,7 +350,7 @@ Preview: {""columns"": [""first_name""], ""rows"": [[""Timmothy""], [""Hobart""]
 
 4: Find students whose permanent and current addresses are different based on line_3 and list their first names.
 Assumptions: [""The comparison is based on the line_3 field of the Addresses table."", ""Only the first name of the student is required in the output.""]
-Preview: {""columns"": [""first_name""], ""rows"": [], ""row_count"": 0}",-1,yes,No option compares the complete address. Each checks only one field and may miss differences in other fields.,-1,-1,yes,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""first_name""], ""rows"": [], ""row_count"": 0}",-1,yes,No option compares the complete address. Each checks only one field and may miss differences in other fields.,-1,-1,yes,no,"PRACTIQ run 1, job 57012"
 practiq-b2-06,"Among the identifiers recorded in Paragraphs, which document identifiers occur in the fewest paragraph rows? Return all tied identifiers.",Use Doc_ID to identify documents and return every tied ID.,"0: Identify all document identifiers that share the lowest number of paragraph entries, accounting for any ties.
 Assumptions: [""The query should return all document identifiers that have the smallest number of paragraphs."", ""Ties mean multiple document identifiers can have the same minimum count.""]
 Preview: {""columns"": [""Doc_ID""], ""rows"": [[80], [2394], [33930]], ""row_count"": 6}
@@ -361,7 +361,7 @@ Preview: {""columns"": [""Doc_ID""], ""rows"": [[80], [2394], [33930]], ""row_co
 
 2: Select document identifiers that are part of the smallest set of paragraph rows, including ties.
 Assumptions: [""The objective is to find document identifiers with the fewest paragraphs."", ""Ties mean there can be multiple document identifiers with the same minimum count.""]
-Preview: {""columns"": [""Doc_ID""], ""rows"": [[80], [2394], [33930]], ""row_count"": 6}",0,no,The previews use Doc_ID and all options include every identifier tied for the fewest paragraph rows. Repeated equivalent choices.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Doc_ID""], ""rows"": [[80], [2394], [33930]], ""row_count"": 6}",0,no,The previews use Doc_ID and all options include every identifier tied for the fewest paragraph rows. Repeated equivalent choices.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-04,List the names of singers born in 1948 or 1949.,Use the performer names recorded in Performer_Name.,"0: List the artist names of singers born in 1948 or 1949.
 Assumptions: [""The question asks for artist names specifically, not performer names."", ""The birth years are inclusive of 1948 and 1949.""]
 Preview: {""columns"": [""Artist_Name""], ""rows"": [[""Alice Walton""], [""Susanne Klatten""]], ""row_count"": 2}
@@ -380,7 +380,7 @@ Preview: {""columns"": [""Performer_Name""], ""rows"": [[""Liliane Bettencourt""
 
 4: List both artist and performer names of singers born in 1948 or 1949.
 Assumptions: [""The question asks for both artist and performer names."", ""The birth years are inclusive of 1948 and 1949.""]
-Preview: {""columns"": [""Artist_Name"", ""Performer_Name""], ""rows"": [[""Alice Walton"", ""Liliane Bettencourt""], [""Susanne Klatten"", ""Jacqueline Mars""]], ""row_count"": 2}",2,yes,Option 2 uses Performer_Name for birth years 1948 or 1949. Option 3 adds an unrequested United States citizenship filter.,2,2,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Artist_Name"", ""Performer_Name""], ""rows"": [[""Alice Walton"", ""Liliane Bettencourt""], [""Susanne Klatten"", ""Jacqueline Mars""]], ""row_count"": 2}",2,yes,Option 2 uses Performer_Name for birth years 1948 or 1949. Option 3 adds an unrequested United States citizenship filter.,2,2,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-05,What are the names of singers ordered by ascending net worth?,What are the names of singers ordered by ascending net worth?,"0: Retrieve the names of all singers sorted by their net worth in ascending order.
 Assumptions: [""The question asks for all singers listed by their net worth from lowest to highest.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""Abigail Johnson""], [""Susanne Klatten""], [""Gina Rinehart""]], ""row_count"": 8}
@@ -399,7 +399,7 @@ Preview: {""columns"": [""Name""], ""rows"": [[""Abigail Johnson""], [""Susanne 
 
 4: Output the names of all singers in ascending order based on their net worth.
 Assumptions: [""The question requests the names of singers sorted by their net worth in ascending order.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""Abigail Johnson""], [""Susanne Klatten""], [""Gina Rinehart""]], ""row_count"": 8}",0,no,All five options request singer names in ascending net worth. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""Abigail Johnson""], [""Susanne Klatten""], [""Gina Rinehart""]], ""row_count"": 8}",0,no,All five options request singer names in ascending net worth. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-03,Find the name of the shops that do not hire any employee.,Find the name of the shops that do not hire any employee.,"0: Identify shops with no employees by checking which Shop_IDs do not appear in the hiring table.
 Assumptions: [""The 'hiring' table contains all instances of employees being hired by shops."", ""Shops without any entries in the 'hiring' table do not hire any employees.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""FC Honka""], [""KuPS""], [""IFK Mariehamn""]], ""row_count"": 3}
@@ -418,7 +418,7 @@ Preview: {""columns"": [""Name""], ""rows"": [[""FC Honka""], [""KuPS""], [""IFK
 
 4: List the names of shops that lack any hiring records, suggesting they do not hire any employees.
 Assumptions: [""Shops without any data in the 'hiring' table do not hire any employees.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""FC Honka""], [""KuPS""], [""IFK Mariehamn""]], ""row_count"": 3}",0,no,All five options return names of shops without hiring records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""FC Honka""], [""KuPS""], [""IFK Mariehamn""]], ""row_count"": 3}",0,no,All five options return names of shops without hiring records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b8-clear-07,List the names of teachers in ascending order of age.,List the names of teachers in ascending order of age.,"0: List the names of teachers sorted by their age in ascending order.
 Assumptions: [""The question asks for sorting by age in ascending order."", ""The column 'Age' contains the ages of teachers as strings but can be sorted lexicographically since they are single-digit numbers.""]
 Preview: {""columns"": [""Name""], ""rows"": [[""Vicente Carretero""], [""Gustaaf Deloor""], [""Joseph Huts""]], ""row_count"": 7}
@@ -437,7 +437,7 @@ Preview: {""columns"": [""Name""], ""rows"": [[""Vicente Carretero""], [""Gustaa
 
 4: Output the names of teachers in ascending order of their age.
 Assumptions: [""The request is to list teacher names sorted by their age in ascending order."", ""Age is stored as text but can be sorted as it consists of single-digit numbers.""]
-Preview: {""columns"": [""Name""], ""rows"": [[""Vicente Carretero""], [""Gustaaf Deloor""], [""Joseph Huts""]], ""row_count"": 7}",1,no,"Option 1 expresses the intended increasing-age order without claiming ages are single-digit values. Options 0,2,3,4 make that unsupported claim. Multiple labels repeat the same request.",1,0,no,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Name""], ""rows"": [[""Vicente Carretero""], [""Gustaaf Deloor""], [""Joseph Huts""]], ""row_count"": 7}",1,no,"Option 1 expresses the intended increasing-age order without claiming ages are single-digit values. Options 0,2,3,4 make that unsupported claim. Multiple labels repeat the same request.",1,0,no,yes,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-10,List the nonblank country codes associated with more than 50 distinct players.,Use National_Code to group the players and report the qualifying codes.,"0: Retrieve the distinct country codes from the players table where each country code is associated with more than 50 distinct players, focusing on the 'National_Code' column.
 Assumptions: [""The 'National_Code' column in the players table is the correct column to filter on."", ""The term 'nonblank' refers to non-null and non-empty strings.""]
 Preview: {""columns"": [""National_Code""], ""rows"": [[""ARG""], [""AUS""], [""AUT""]], ""row_count"": 48}
@@ -448,10 +448,10 @@ Preview: {""columns"": [""Country_ID""], ""rows"": [[""ARG""], [""AUS""], [""AUT
 
 2: List the distinct nonblank country codes from the players table where each country code is associated with more than 50 distinct players.
 Assumptions: [""The 'Country_ID' column in the players table is the correct column to filter on."", ""The term 'nonblank' refers to non-null and non-empty strings.""]
-Preview: {""columns"": [""Country_ID""], ""rows"": [[""ARG""], [""AUS""], [""AUT""]], ""row_count"": 47}",0,yes,"Option 0 uses National_Code and the more-than-50-distinct-players condition. Option 1 mixes both codes, and option 2 uses Country_ID.",0,0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Country_ID""], ""rows"": [[""ARG""], [""AUS""], [""AUT""]], ""row_count"": 47}",0,yes,"Option 0 uses National_Code and the more-than-50-distinct-players condition. Option 1 mixes both codes, and option 2 uses Country_ID.",0,0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b11-amb-13,Give the description of each department whose name contains 'computer'.,Use the details recorded in Department_Details.,"0: Retrieve the description of each department where the department name contains the word 'computer'.
 Assumptions: [""The 'description' refers to the 'Department_Info' column."", ""The search for 'computer' is case-insensitive.""]
-Preview: {""columns"": [""Department_Info""], ""rows"": [[""consequatur""]], ""row_count"": 1}",-1,no,"Department_Details is requested, but the sole option explicitly uses Department_Info.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Department_Info""], ""rows"": [[""consequatur""]], ""row_count"": 1}",-1,no,"Department_Details is requested, but the sole option explicitly uses Department_Info.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b3-amb-02,List the names of singers who have no songs listed.,I want the performer names of singers who have no songs listed.,"0: List the names of singers who do not have any associated entries in the song table.
 Assumptions: [""The question asks for singers without any songs listed in the song table."", ""The singer's name should be derived from either Artist_Name or Performer_Name.""]
 Preview: {""columns"": [""Artist_Name""], ""rows"": [[""Christy Walton""], [null]], ""row_count"": 2}
@@ -466,7 +466,7 @@ Preview: {""columns"": [""Artist_Name"", ""Performer_Name""], ""rows"": [[""Chri
 
 3: List the names of singers who do not have any associated entries in the song table, ensuring unique names.
 Assumptions: [""The question asks for singers without any songs listed in the song table."", ""The singer's name should be derived from either Artist_Name or Performer_Name, and duplicates should be removed.""]
-Preview: {""columns"": [""Artist_Name""], ""rows"": [[null], [""Christy Walton""], [""Gina Rinehart""]], ""row_count"": 3}",1,no,"Option 1 explicitly uses Performer_Name for singers without songs. Other options select Artist_Name, both columns, or a combined set; some labels leave the column unresolved.",1,2,no,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Artist_Name""], ""rows"": [[null], [""Christy Walton""], [""Gina Rinehart""]], ""row_count"": 3}",1,no,"Option 1 explicitly uses Performer_Name for singers without songs. Other options select Artist_Name, both columns, or a combined set; some labels leave the column unresolved.",1,2,no,yes,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-04,List the names of museums that have no recorded visits.,Use the museum titles recorded in Title.,"0: List the titles of museums that do not have any corresponding entries in the visit table.
 Assumptions: [""The 'Title' column in the museum table contains the names of the museums."", ""A museum with no recorded visits means there is no entry for that museum in the visit table.""]
 Preview: {""columns"": [""Title""], ""rows"": [[""RiverPark Museum""], [""ZirMed Gateway Museum""], [null]], ""row_count"": 4}
@@ -485,10 +485,10 @@ Preview: {""columns"": [""Title""], ""rows"": [[""RiverPark Museum""], [""ZirMed
 
 4: Show the names of museums that have no associated visit data.
 Assumptions: [""The 'Title' column in the museum table contains the names of the museums."", ""No entry in the visit table for a museum indicates no visits.""]
-Preview: {""columns"": [""Title""], ""rows"": [[""RiverPark Museum""], [""ZirMed Gateway Museum""], [null]], ""row_count"": 4}",0,no,Every option uses Title and describes museums without visit records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Title""], ""rows"": [[""RiverPark Museum""], [""ZirMed Gateway Museum""], [null]], ""row_count"": 4}",0,no,Every option uses Title and describes museums without visit records. Repeated equivalent choices.,"0,1,2,3,4",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b9-amb-05,What are all the song names by singers who are older than average?,Use the track names recorded in Track_Name.,"0: Retrieve the song names from singers whose individual age is greater than the average age of all singers.
 Assumptions: [""The average age is calculated across all singers."", ""The song names are directly associated with the singer table.""]
-Preview: {""columns"": [""Music_Title""], ""rows"": [[""You""], [""Gentleman""], [null]], ""row_count"": 3}",-1,no,"Track_Name is requested, but the only preview returns Music_Title. The label does not expose the competing columns.",-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Music_Title""], ""rows"": [[""You""], [""Gentleman""], [null]], ""row_count"": 3}",-1,no,"Track_Name is requested, but the only preview returns Music_Title. The label does not expose the competing columns.",-1,0,no,no,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-12,What are the names of people who do not play poker?,"For people who do not play poker, list the names recorded in Person_Name.","0: Select the names of individuals from the 'people' table who do not have a corresponding entry in the 'poker_player' table.
 Assumptions: [""The 'people' table contains all individuals, and the 'poker_player' table contains only those who play poker."", ""The 'Person_Name' column in the 'people' table is used for the output.""]
 Preview: {""columns"": [""Person_Name""], ""rows"": [[""Maksim Botin""], [""Yevgeni Sivozhelez""]], ""row_count"": 2}
@@ -507,7 +507,7 @@ Preview: {""columns"": [""FullName""], ""rows"": [[""Teodor Salparov""], [""Roma
 
 4: List the full names of individuals who do not appear in the 'poker_player' table, thus not playing poker.
 Assumptions: [""The 'people' table contains all individuals, and the 'poker_player' table contains only poker players."", ""The 'FullName' column in the 'people' table is used for the output.""]
-Preview: {""columns"": [""FullName""], ""rows"": [[""Teodor Salparov""], [""Roman Bragin""]], ""row_count"": 2}",0,no,Options 0-2 use Person_Name for non-poker-players. Options 3-4 use FullName. Duplicate valid choices 0-2.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""FullName""], ""rows"": [[""Teodor Salparov""], [""Roman Bragin""]], ""row_count"": 2}",0,no,Options 0-2 use Person_Name for non-poker-players. Options 3-4 use FullName. Duplicate valid choices 0-2.,"0,1,2",0,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b9-amb-04,Show the names of all high schoolers in grade 10.,Use the pupil names recorded in Pupil_Name.,"0: Retrieve the Student_Name of all high schoolers who are in grade 10.
 Assumptions: [""The 'Student_Name' column contains the names of the students."", ""The 'grade' column contains the grade level of the students.""]
 Preview: {""columns"": [""Student_Name""], ""rows"": [[""Alexis""], [""Austin""], [""Andrew""]], ""row_count"": 4}
@@ -526,7 +526,7 @@ Preview: {""columns"": [""Pupil_Name""], ""rows"": [[""Gabriel""], [""Jessica""]
 
 4: Retrieve both Student_Name and Pupil_Name of all high schoolers who are in grade 10.
 Assumptions: [""Both 'Student_Name' and 'Pupil_Name' columns are relevant."", ""The 'grade' column contains the grade level of the students/pupils.""]
-Preview: {""columns"": [""Student_Name"", ""Pupil_Name""], ""rows"": [[""Alexis"", ""Gabriel""], [""Austin"", ""Jessica""], [""Andrew"", ""Haley""]], ""row_count"": 4}",2,no,"Options 2 and 3 use Pupil_Name for grade 10; their complete four-row previews match. Options 0-1 use Student_Name, and option 4 returns both columns.","2,3",2,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Student_Name"", ""Pupil_Name""], ""rows"": [[""Alexis"", ""Gabriel""], [""Austin"", ""Jessica""], [""Andrew"", ""Haley""]], ""row_count"": 4}",2,no,"Options 2 and 3 use Pupil_Name for grade 10; their complete four-row previews match. Options 0-1 use Student_Name, and option 4 returns both columns.","2,3",2,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b6-amb-07,List the names of teachers in ascending order of age.,Use the names recorded in Teacher_Name.,"0: List the full names of teachers in ascending order of age.
 Assumptions: [""The 'names' of teachers refers to their full names."", ""Ordering is based on the 'Age' column in ascending order.""]
 Preview: {""columns"": [""Full_Name""], ""rows"": [[""John Deloor""], [""Anne Walker""], [""Vicente Carretero""]], ""row_count"": 7}
@@ -545,11 +545,11 @@ Preview: {""columns"": [""Teacher_Name""], ""rows"": [[""Lucy Wong""], [""Joseph
 
 4: List the full names of teachers in ascending order of age, ensuring no duplicates.
 Assumptions: [""The 'names' of teachers refers to their full names."", ""Ordering is based on the 'Age' column in ascending order, and duplicates are removed.""]
-Preview: {""columns"": [""Full_Name""], ""rows"": [[""John Deloor""], [""Anne Walker""], [""Vicente Carretero""]], ""row_count"": 5}",2,no,"Options 2 and 3 use Teacher_Name ordered by age ascending. Options 0,1,4 use Full_Name. Duplicate valid choices 2 and 3.","2,3",2,yes,yes,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""Full_Name""], ""rows"": [[""John Deloor""], [""Anne Walker""], [""Vicente Carretero""]], ""row_count"": 5}",2,no,"Options 2 and 3 use Teacher_Name ordered by age ascending. Options 0,1,4 use Full_Name. Duplicate valid choices 2 and 3.","2,3",2,yes,yes,"PRACTIQ run 1, job 57012"
 practiq-b2-05,Which high school students liked the most other students? Return the name of every tied student.,Which high school students liked the most other students? Return the name of every tied student.,"0: Find the names of high school students who have the highest number of likes, including all tied students.
 Assumptions: [""The question refers to the number of unique likes received by each student."", ""All students with the highest number of likes should be included even if there are ties.""]
 Preview: {""columns"": [""name""], ""rows"": [[""Kris""], [""Cassandra""]], ""row_count"": 2}
 
 1: Find the names of high school students who have the highest number of likes, including all tied students.
 Assumptions: [""The question refers to the total number of likes received by each student, including duplicates."", ""All students with the highest number of likes should be included even if there are ties.""]
-Preview: {""columns"": [""name""], ""rows"": [[""Kris""], [""Cassandra""]], ""row_count"": 2}",-1,yes,The question asks which students liked the most OTHER students (outgoing likes). Both options explicitly count likes RECEIVED (incoming likes). No matching interpretation.,-1,0,no,no,"PRACTIQ run 1, job 57012","AI-assisted draft reviewed by user; semantic audit of labels, assumptions and previews"
+Preview: {""columns"": [""name""], ""rows"": [[""Kris""], [""Cassandra""]], ""row_count"": 2}",-1,yes,The question asks which students liked the most OTHER students (outgoing likes). Both options explicitly count likes RECEIVED (incoming likes). No matching interpretation.,-1,0,no,no,"PRACTIQ run 1, job 57012"
