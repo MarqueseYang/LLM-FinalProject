@@ -22,7 +22,7 @@ This writes `data/ambrosia/{dev,test,train_bank}.jsonl` and `data/ambrosia/datab
 python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spider/database data/practiq_bank.jsonl
 ```
 
-Run outputs (per-item traces) are in `results/practiq_test/traces/`. The repository is private; check PRACTIQ's and Spider's licences before publishing this folder.
+The bank used in the reported run is committed as `data/practiq_bank.jsonl` (150 examples from 87 Spider train databases, none shared with the test items; its SHA-256 fingerprint matches `bank_digest` in the traces). Run outputs (per-item traces) are in `results/practiq_test/traces/`. The repository is private; check PRACTIQ's and Spider's licences before publishing this folder.
 
 ### Rebuilding PRACTIQ items from scratch
 
