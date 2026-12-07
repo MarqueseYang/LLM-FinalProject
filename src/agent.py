@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+import re
 import sqlite3
 
 from sqlglot import exp, parse_one
@@ -155,3 +156,20 @@ def short_labels(trace, opts, limit=120):
         diff = "; ".join(x for x in dict.fromkeys(p) if x not in common)
         labels.append(diff if diff and len(diff) <= limit else o["label"])
     return labels
+
+
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def clarify_options(trace):
+    """The options a person sees: one per distinct choice, labelled by what differs, numbers in order.
+
+    Returns a list of (option, short_label). Options whose labels all contain numbers are sorted by
+    them (e.g. amount > 15000, > 20000, > 25000); otherwise the cluster order is kept.
+    """
+    opts = options(trace, previews=False)
+    labels = short_labels(trace, opts)
+    pairs = [(o, l) for i, (o, l) in enumerate(zip(opts, labels)) if l not in labels[:i]]
+    if pairs and all(_NUMBER.search(l) for _, l in pairs):
+        pairs.sort(key=lambda p: (_NUMBER.sub("#", p[1]), [float(x) for x in _NUMBER.findall(p[1])]))
+    return pairs
