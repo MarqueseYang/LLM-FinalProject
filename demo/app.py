@@ -55,14 +55,20 @@ if st.button("Generate candidates",disabled=not q.strip()):
         with st.spinner(wait):
             trace = prepare(model,path,ctx)
             judgments = [model.judge(ctx,s) for s in ("S2","S3")] if trace.groups else [None,None]
+            focus = None
+            if len(trace.groups) > 1:
+                try:   # names the unclear phrase for the person; the decision does not use it
+                    focus = model.focus(ctx, [l for _, l in clarify_options(trace)])
+                except Exception:
+                    focus = None
         source = prepared_mode if mode == prepared_mode else "live model " + os.environ.get("GEN_MODEL","")
-        st.session_state.run = (key,trace,judgments,time.perf_counter()-started,source)
+        st.session_state.run = (key,trace,judgments,time.perf_counter()-started,source,focus)
     except KeyError as e:
         st.error(f"Live model is not configured: missing environment variable {e}. Set GEN_BASE_URL, GEN_API_KEY and GEN_MODEL (see README section 2), or use {prepared_mode}.")
     except Exception as e:
         st.error(f"The run failed: {e}.")
 if "run" in st.session_state and st.session_state.run[0]==key:
-    _, t, judges, elapsed, source = st.session_state.run
+    _, t, judges, elapsed, source, focus = st.session_state.run
     st.caption(f"Time for this question: {elapsed:.1f} s ({source.strip()})")
     if t.history:
         with st.expander("Candidate SQL and execution history"):
@@ -73,12 +79,23 @@ if "run" in st.session_state and st.session_state.run[0]==key:
     st.write("Result clusters (candidate numbers start at 1)")
     st.table([{"cluster":i+1,"votes":len(g),"candidates":", ".join(str(x+1) for x in g),
                "result":rows_text(t.results[g[0]].rows)} for i,g in enumerate(t.groups)])
-    ask = decision(policy,[len(g) for g in t.groups],k,*judges)
+    sizes = [len(g) for g in t.groups]
+    st.write("What each strategy would do with these candidates")
+    st.table([{s: ("ask" if decision(s,sizes,k,*judges) else "answer") for s in STRATEGIES}])
+    ask = decision(policy,sizes,k,*judges)
     if ask:
         st.subheader("Which interpretation did you mean?")
         pairs = clarify_options(t)   # one option per distinct choice, numbers in order
         opts, labels = [o for o, _ in pairs], [l for _, l in pairs]
-        selected = st.radio("The candidate queries disagree, so the agent asks before answering:",
+        prompt = "The candidate queries disagree, so the agent asks before answering:"
+        if focus and focus.question.strip():
+            phrase = focus.phrase.strip().strip('"\'')
+            if phrase and phrase.casefold() in q.casefold():
+                st.markdown(f"**Unclear:** “{phrase}” — {focus.question.strip()}")
+            else:
+                st.markdown(f"**Unclear:** {focus.question.strip()}")
+            prompt = "Choose one:"
+        selected = st.radio(prompt,
                             list(range(len(opts)))+[-1], index=None,
                             format_func=lambda i: f"{i+1}. {labels[i]}" if i>=0 else "None of the above",
                             captions=[o["label"] if labels[i] != o["label"] else "" for i, o in enumerate(opts)] + [""],

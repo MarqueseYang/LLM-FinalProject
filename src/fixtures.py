@@ -2,7 +2,7 @@
 import json
 import sqlite3
 from pathlib import Path
-from models import Draft, Gate
+from models import Focus, Draft, Gate
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "data" / "demo"
@@ -55,6 +55,13 @@ class Fixed:
 
     def judge(self, ctx, strategy):
         return ctx["question"] in CASES
+
+    def focus(self, ctx, differences):
+        q = ctx["question"]
+        if q == SINGER:
+            return Focus(phrase="names", question="Which name do you mean: the artist name or the performer name?")
+        word = "very large" if q == SAME else "large"
+        return Focus(phrase=word, question=f"What amount counts as {word}?")
 
 
 def init():

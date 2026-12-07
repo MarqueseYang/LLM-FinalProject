@@ -34,6 +34,11 @@ class Judgment(BaseModel):
     ask: bool
 
 
+class Focus(BaseModel):
+    phrase: str
+    question: str
+
+
 class Verification(BaseModel):
     keep: bool
 
@@ -215,6 +220,13 @@ class Live:
                               "Reject contradictions, including SQL that contradicts its label, and SQL that filters "
                               "on a category value not listed for that column in the schema.", {
                               **ctx, "candidate": draft.model_dump()}, Verification).keep
+
+    def focus(self, ctx, differences):
+        # Demo only: names the unclear phrase for the person. It never changes what the agent decides.
+        return self.chat.call("focus", "The candidate SQL queries for this question disagree only in the listed "
+                              "differences. Copy, exactly as written in the question, the shortest word or phrase "
+                              "whose meaning is unclear, and write one short clarifying question to the user about "
+                              "it. Do not mention SQL.", {**ctx, "differences": differences}, Focus)
 
     def judge(self, ctx, strategy):
         instruction = "Decide whether to ask a clarifying question before answering."
