@@ -4,7 +4,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import os
 import time
 import streamlit as st
-from agent import context, decision, options, prepare, STRATEGIES
+from agent import context, decision, options, prepare, short_labels, STRATEGIES
 from fixtures import DATABASES, EXAMPLES, Fixed, init
 from models import Chat, Live
 
@@ -33,10 +33,15 @@ policy = c.selectbox("Decision strategy", STRATEGIES, index=4)
 k = st.slider("Consensus threshold k (N = 5; experiments use 5)",1,5,5)
 questions = EXAMPLES[domain]
 if mode == prepared_mode:
-    q = st.selectbox("Example question",questions)
+    q = st.selectbox("Question", questions)
 else:
-    example = st.selectbox("Example question (edit it below or type your own)",questions)
-    q = st.text_input("Database question",example,key="live_q_"+example)
+    box = "question_" + domain
+    st.session_state.setdefault(box, questions[0])
+    def use(example, box=box):
+        st.session_state[box] = example
+    q = st.text_input("Question (pick an example below or type your own)", key=box)
+    for col, example in zip(st.columns(len(questions)), questions):
+        col.button(example, on_click=use, args=(example,), use_container_width=True)
 key = (domain, mode, q)
 if st.button("Generate candidates",disabled=not q.strip()):
     st.session_state.pop("run",None)
@@ -72,11 +77,13 @@ if "run" in st.session_state and st.session_state.run[0]==key:
     if ask:
         st.subheader("Which interpretation did you mean?")
         opts = options(t, previews=False)
+        labels = short_labels(t, opts)
+        keep = [i for i, l in enumerate(labels) if l not in labels[:i]]   # one option per distinct choice
+        opts, labels = [opts[i] for i in keep], [labels[i] for i in keep]
         selected = st.radio("The candidate queries disagree, so the agent asks before answering:",
                             list(range(len(opts)))+[-1], index=None,
-                            format_func=lambda i: f"{i+1}. {opts[i]['label']}" if i>=0 else "None of the above",
-                            captions=[("Assumes: " + "; ".join(o["assumptions"])) if o["assumptions"] else ""
-                                      for o in opts] + [""],
+                            format_func=lambda i: f"{i+1}. {labels[i]}" if i>=0 else "None of the above",
+                            captions=[o["label"] if labels[i] != o["label"] else "" for i, o in enumerate(opts)] + [""],
                             key=str((key,tuple(o["label"] for o in opts))))
         if selected is None or selected < 0:
             if selected == -1:
