@@ -109,7 +109,7 @@ python src/fixtures.py
 python -m pytest tests        # or: python -m unittest discover -s tests
 ```
 
-All 16 tests should pass. They need no API key or GPU: live mode is tested against a local mock server.
+All 20 tests should pass. They need no API key or GPU: live mode is tested against a local mock server.
 
 ## 2. Run the demo
 
