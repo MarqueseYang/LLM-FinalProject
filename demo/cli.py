@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from agent import STRATEGIES, context, decision, options, prepare
+from agent import STRATEGIES, context, decision, options, prepare, short_labels
 from fixtures import DATABASES, EXAMPLES, Fixed, init
 
 WIDTH = 100
@@ -73,11 +73,13 @@ def run(model, domain, question, strategy, k):
     if strategy in {"S4", "S5-AND", "S5-OR"}:
         print(f"\n{strategy}: largest group has {max(sizes)} of 5 votes; asks unless it has at least k = {k}.")
     if asking:
-        opts = options(trace)
+        opts = options(trace, previews=False)
+        labels = short_labels(trace, opts)
+        keep = [i for i, l in enumerate(labels) if l not in labels[:i]]
+        opts, labels = [opts[i] for i in keep], [labels[i] for i in keep]
         print("\nThe agent asks: which of these did you mean?")
-        for i, o in enumerate(opts, 1):
-            p = o["preview"]
-            print(f"  {i}. {short(o['label'], 90)}\n     result: {short(rows_text(p['rows']), 70)} ({p['row_count']} row{'s' if p['row_count'] != 1 else ''})")
+        for i, (o, label) in enumerate(zip(opts, labels), 1):
+            print(f"  {i}. {short(label, 90)}" + ("" if label == o["label"] else f"\n     ({short(o['label'], 90)})"))
         pick = ask_choice(len(opts))
         if pick == 0:
             print("\nNo matching reading: the agent does not answer.")

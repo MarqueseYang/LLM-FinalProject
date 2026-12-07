@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 import sqlite3
 
+from sqlglot import exp, parse_one
 from sqlglot.errors import SqlglotError
 from db import clusters, execute, schema
 
@@ -116,3 +117,41 @@ def options(trace, previews=True):
                 option["preview"] = trace.results[idx].preview()
             out.append(option)
     return out
+
+
+def _sql_parts(sql):
+    """Clauses of a single SELECT, one string each, e.g. ['show COUNT(*)', 'FROM loans', 'amount > 20000']."""
+    q = parse_one(sql, read="sqlite")
+    if not isinstance(q, exp.Select):
+        raise ValueError("not a plain SELECT")
+    parts = ["show " + e.sql("sqlite") for e in q.expressions]
+    source = q.args.get("from") or q.args.get("from_")
+    if source:
+        parts.append(source.sql("sqlite"))
+    parts += [j.sql("sqlite") for j in q.args.get("joins") or []]
+    where = q.args.get("where")
+    if where:
+        cond = where.this
+        parts += [c.sql("sqlite") for c in (cond.flatten() if isinstance(cond, exp.And) else [cond])]
+    for key in ("group", "having", "order", "limit"):
+        if q.args.get(key):
+            parts.append(q.args[key].sql("sqlite"))
+    return parts
+
+
+def short_labels(trace, opts, limit=120):
+    """For a clarifying question: only the part of each option's SQL that differs from the others.
+
+    'amount > 20000' rather than a full sentence; falls back to the option's own wording when the
+    queries cannot be compared clause by clause (for example nested queries).
+    """
+    try:
+        parts = [_sql_parts(trace.drafts[o["candidate"]].sql) for o in opts]
+    except (SqlglotError, ValueError):
+        return [o["label"] for o in opts]
+    common = set.intersection(*map(set, parts)) if parts else set()
+    labels = []
+    for p, o in zip(parts, opts):
+        diff = "; ".join(x for x in dict.fromkeys(p) if x not in common)
+        labels.append(diff if diff and len(diff) <= limit else o["label"])
+    return labels
