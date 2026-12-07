@@ -75,7 +75,13 @@ def run(model, domain, question, strategy, k):
     if asking:
         pairs = clarify_options(trace)
         opts, labels = [o for o, _ in pairs], [l for _, l in pairs]
-        print("\nThe agent asks: which of these did you mean?")
+        try:   # names the unclear phrase for the person; the decision does not use it
+            focus = model.focus(ctx, labels)
+            phrase = focus.phrase.strip().strip('"\'')
+            unclear = (f"\u201c{phrase}\u201d \u2014 " if phrase and phrase.casefold() in question.casefold() else "") + focus.question.strip()
+        except Exception:
+            unclear = ""
+        print("\nThe agent asks: " + (f"unclear: {unclear}" if unclear else "which of these did you mean?"))
         for i, (o, label) in enumerate(zip(opts, labels), 1):
             print(f"  {i}. {short(label, 90)}" + ("" if label == o["label"] else f"\n     ({short(o['label'], 90)})"))
         pick = ask_choice(len(opts))
