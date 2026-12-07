@@ -7,6 +7,12 @@ from fixtures import DATABASES, EXAMPLES, Fixed, init
 from models import Chat, Live
 
 
+def rows_text(rows, n=3):
+    """A short one-line preview of a query result, e.g. '4' or 'Ann, Bob, Cy …'."""
+    shown = [str(r[0]) if len(r) == 1 else "(" + ", ".join(map(str, r)) + ")" for r in rows[:n]]
+    return ", ".join(shown) + (" …" if len(rows) > n else "") if rows else "no rows"
+
+
 @st.cache_resource
 def setup():
     init()
@@ -55,15 +61,17 @@ if "run" in st.session_state and st.session_state.run[0]==key:
         st.info(f"{t.status}: {t.reason}")
         st.stop()
     st.write("Result clusters (candidate numbers start at 1)")
-    st.table([{"cluster":i+1,"votes":len(g),"candidates":", ".join(str(x+1) for x in g)}
-              for i,g in enumerate(t.groups)])
+    st.table([{"cluster":i+1,"votes":len(g),"candidates":", ".join(str(x+1) for x in g),
+               "result":rows_text(t.results[g[0]].rows)} for i,g in enumerate(t.groups)])
     ask = decision(policy,[len(g) for g in t.groups],k,*judges)
     if ask:
         st.subheader("Which interpretation did you mean?")
         opts = options(t)
         for i,o in enumerate(opts):
-            st.write(f"{i+1}. {o['label']}",o["assumptions"])
-            st.json(o["preview"],expanded=False)
+            r = t.results[o["candidate"]]
+            st.markdown(f"**{i+1}. {o['label']}**  \nResult: `{rows_text(r.rows)}` ({len(r.rows)} row{'s' if len(r.rows)!=1 else ''})")
+            if o["assumptions"]:
+                st.caption("Assumptions: " + "; ".join(o["assumptions"]))
         selected = st.radio("Choose one option", list(range(len(opts)))+[-1], index=None,
                             format_func=lambda i: opts[i]["label"] if i>=0 else "None of the above",
                             key=str((key,tuple(o["label"] for o in opts))))
