@@ -44,7 +44,7 @@ repo/                      # this repository
 
 1. **Start a CPU session.** Portal → *Interactive Apps* → *Jupyter Notebook*:
    Number of GPUs `0`, account `csci_ga_3033_91-2026fa`, partition `n2c48m24`, 4 hours → *Launch* → *Connect to Jupyter* → *File → New → Terminal*.
-2. **Clone the repo.** The repo is private, so the password prompt needs a GitHub **fine-grained personal access token** (GitHub → Settings → Developer settings → Fine-grained tokens; repository access: only this repo; permission *Contents: Read and write*). Never paste the token anywhere but the terminal.
+2. **Clone the public repository over HTTPS.**
    ```bash
    mkdir -p /scratch/$USER/clarify-sql && cd /scratch/$USER/clarify-sql
    git clone https://github.com/MarqueseYang/LLM-FinalProject.git repo
@@ -96,7 +96,7 @@ PARALLEL=1 sbatch hpc/run_live.sbatch --batch runs/test.cmds
 `sbatch` prints the job number. Then:
 
 ```bash
-squeue -u $USER                       # PD = queued, CF = starting the cloud node, R = running; gone = finished
+squeue -u $USER                       # PD = queued, CF = starting the node, R = running
 tail -n 20 runs/slurm-<jobid>.out     # "servers ready", then the script's output, then "done ... exit 0"
 tail -n 20 runs/vllm_gen_<jobid>.log  # model server logs, if something failed
 scancel <jobid>                       # stop a job
@@ -108,7 +108,7 @@ Analysis that does not call a model runs on the CPU session:
 
 ```bash
 bash hpc/py.sh experiments/report.py runs/pilot-demo.jsonl --k 4 --out runs/pilot-demo
-bash hpc/py.sh -m pytest -q tests
+bash hpc/py.sh -m unittest discover -s tests
 ```
 
 Any command from the main README's *Experiments* section works the same way: put `sbatch hpc/run_live.sbatch` in front of `collect.py` calls and `bash hpc/py.sh` in front of everything else.
@@ -118,7 +118,7 @@ Any command from the main README's *Experiments* section works the same way: put
 
 - **The Number of GPUs field must match the partition** in the Jupyter form (0 for `n2c48m24`, 1 for `c12m85-a100-1`); otherwise Slurm says the partition is invalid.
 - **`mkdir -p runs` before `sbatch`.** Slurm writes `runs/slurm-<jobid>.out` before the script starts; if the folder is missing the job dies silently.
-- **`collect.py --out` must be a new file name** (it refuses to overwrite).
+- **Start a new collection with a fresh output path.** To continue a partial run, use the same path and settings with `--resume`.
 - **Use absolute paths** for the overlay; relative paths resolve against your home directory.
 - **Only one writer for the overlay.** `:rw` (installing packages) fails while any job or terminal has it mounted `:ro`.
 - **The web terminal does not pass Ctrl+C reliably.** Avoid `tail -f`; if a terminal hangs, open a new one (*File → New → Terminal*).

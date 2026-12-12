@@ -22,7 +22,7 @@ Grade weights (course deliverables doc): presentation 30%, demo 30%, GitHub repo
 | Dec 12 – 14 | both | One editing pass over the whole report so it reads as one document; compile; final check of numbers against the log |
 | Dec 15 | — | Submit report + repository link |
 
-The repository stays private; add the course staff as collaborators before Dec 15 so the repository can be graded. AMBROSIA is not redistributed (gitignored).
+Course staff can access the public repository for grading. AMBROSIA is not redistributed (gitignored).
 
 ## Commands
 

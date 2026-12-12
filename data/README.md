@@ -4,28 +4,38 @@
 
 `banking.sqlite`, `retail.sqlite`, and `demo.jsonl` are small, hand-built examples for the demo and the smoke tests. `python src/fixtures.py` regenerates them. They are not used for any reported result.
 
-## AMBROSIA (main experiment; not committed)
+## AMBROSIA (main experiment)
 
-The authors ask that AMBROSIA not be redistributed, so `data/ambrosia/` is gitignored. Download it from the link on the [AMBROSIA project page](https://ambrosia-benchmark.github.io/), unzip, then build the paired dev/test files, databases and few-shot bank:
+[AMBROSIA](https://ambrosia-benchmark.github.io/) (Saparina & Lapata, NeurIPS 2024) ships human-written interpretations and gold SQL for every ambiguous question, with one SQLite database per question set, so no generation step is needed. The authors ask that the data is **not uploaded to GitHub or the Hugging Face Hub**, so `data/ambrosia/` is git-ignored; every user downloads it.
 
-```bash
-python experiments/import_ambrosia.py --csv /path/to/ambrosia.csv --out data/ambrosia --dev-questions 20 --test-questions 150
-```
+On NYU HPC, run the following from the repository root. For a local import, download and unzip the archive from the project page, then run the same importer with Python and the path to the extracted CSV. The reported split uses 20 development pairs and 150 test pairs.
 
-This writes `data/ambrosia/{dev,test,train_bank}.jsonl` and `data/ambrosia/databases/` (dev 20 pairs, test 150 pairs; see `docs/experiment_log.md` §3).
+1. Download (≈5 MB zip; the password `AM8R0S1A` is published on the project page):
+   ```bash
+   archive_dir="/scratch/$USER/clarify-sql/data"
+   mkdir -p "$archive_dir"
+   curl -fL -u "pOk0Kfrn1oq96UR:AM8R0S1A" -o "$archive_dir/ambrosia.zip" https://datasync.ed.ac.uk/public.php/webdav/
+   unzip -P AM8R0S1A -q "$archive_dir/ambrosia.zip" -d "$archive_dir"
+   ```
+2. Convert, from the repo root:
+   ```bash
+   bash hpc/py.sh experiments/import_ambrosia.py --csv /scratch/$USER/clarify-sql/data/data/ambrosia.csv \
+        --out data/ambrosia --dev-questions 20 --test-questions 150
+   ```
+   This writes `data/ambrosia/{dev,test}.jsonl`, `data/ambrosia/train_bank.jsonl` and copies the databases used into `data/ambrosia/databases/`. It prints how many questions per ambiguity type were kept, how many have readings that differ on the data, and why any were dropped.
+
+What the importer does:
+
+- For each ambiguous question it emits one `ambiguous` row (original question; `gold_sql` = all readings; `target` = one reading chosen with a fixed seed; `intent` = that reading's human rewrite) and one `clear` row (the rewrite itself), linked by `pair_id`. `collect.py` checks that both target queries return the same result.
+- A rewrite is matched to its reading by normalized SQL text, falling back to execution-result equivalence. Questions whose gold SQL fails to execute are dropped and counted.
+- Dev/test are split **by database** and **by whole pair**, stratified by ambiguity type (scope / attachment / vague). Do not run `split.py` on this data: it samples single rows and would break pairs.
+- The few-shot bank uses interpretation rows from AMBROSIA's `few_shot_examples` split, restricted to databases that are not used for evaluation.
 
 ## PRACTIQ transfer set (committed: `data/practiq/`)
 
-`data/practiq/test.jsonl` and `data/practiq/databases/` hold the 80 hand-reviewed items used in the report (30 ambiguous, 20 clear, 30 unanswerable; one SQLite file per item, because each item modifies its Spider database). They were built with the official pipeline and the importer below, then reviewed row by row under the rules in *Gold review*. The few-shot bank for this set comes from Spider train:
-
-```bash
-python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spider/database data/practiq_bank.jsonl
-```
-
-The bank used in the reported run is committed as `data/practiq_bank.jsonl` (150 examples from 87 Spider train databases, none shared with the test items; its SHA-256 fingerprint matches `bank_digest` in the traces). Run outputs (per-item traces) are in `results/practiq_test/traces/`. The repository is private; check PRACTIQ's and Spider's licences before publishing this folder.
+`data/practiq/test.jsonl` and `data/practiq/databases/` hold the 80 hand-reviewed items used in the report (30 ambiguous, 20 clear and 30 unanswerable). Each item has its own SQLite snapshot. The reported runs use the committed few-shot bank at `data/practiq_bank.jsonl`. It contains 150 examples from 87 Spider training databases, all disjoint from the test databases. Its SHA-256 fingerprint matches the `bank_digest` recorded in all three [run traces](../results/practiq_test/traces/). Check the PRACTIQ and Spider licences before redistributing this folder.
 
 ### Rebuilding PRACTIQ items from scratch
-
 
 PRACTIQ is produced by the authors' LLM pipeline from Spider. To generate more items:
 
@@ -39,11 +49,11 @@ PRACTIQ is produced by the authors' LLM pipeline from Spider. To generate more i
      --repo /path/to/official-repo \
      --databases /path/to/spider/database \
      --source /path/to/output/amb_unans_ans_combined_dev.jsonl \
-     --out /path/to/this-repo/data/practiq
+     --out /path/to/this-repo/runs/practiq-rebuild
    ```
-   The importer uses the official `DbWithModification` with each item's `schemaModification` and freezes every modified database as its own SQLite file under `data/practiq/databases/`. Two items with the same `db_id` but different modifications get different files.
+   The importer uses the official `DbWithModification` with each item's `schemaModification` and freezes every modified database as its own SQLite file under `runs/practiq-rebuild/databases/`. Two items with the same `db_id` but different modifications get different files.
 
-## Gold review (required before any experiment)
+### Gold review for newly imported PRACTIQ items
 
 The importer writes `review.jsonl`, which keeps the first-turn question, the original category, and the conversation. Copy it to `reviewed.jsonl` in the same folder and review every row by hand:
 
@@ -67,42 +77,21 @@ Example row (`db` is relative to the JSONL file):
 
 **Information boundaries:** the agent sees only the English question, the domain, and the schema. The simulated user sees only the question, the private intent, the options, and (optionally) previews. Gold SQL and labels are used only for offline scoring.
 
-## Split and few-shot bank
+### Split newly reviewed PRACTIQ items
 
-Run these in the main project environment:
+From the repository root, use the main project environment to split the newly reviewed data. The requested sizes are maxima.
 
 ```bash
-python experiments/split.py data/practiq/reviewed.jsonl --dev 40 --test 300
-python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spider/database data/train_bank.jsonl
+python experiments/split.py runs/practiq-rebuild/reviewed.jsonl --dev 40 --test 300
 ```
 
 `split.py` writes `dev.jsonl` and `test.jsonl` next to the input. No source `db_id` appears in both splits, sampling is stratified by category, and the script prints the actual counts. Check subtype, domain, and label counts per category. If any category is too small, add source data or report the real numbers.
 
-The few-shot bank is drawn **only** from the Spider *training* set, so no example overlaps the evaluation data.
+To rebuild the few-shot bank from Spider training data, write it to a new file. The collector checks for overlapping database IDs before a live run.
 
-## AMBROSIA
-
-[AMBROSIA](https://ambrosia-benchmark.github.io/) (Saparina & Lapata, NeurIPS 2024) ships human-written interpretations and gold SQL for every ambiguous question, with one SQLite database per question set, so no generation step is needed. The authors ask that the data is **not uploaded to GitHub or the Hugging Face Hub**, so `data/ambrosia/` is git-ignored; every user downloads it.
-
-1. Download (≈5 MB zip; the password `AM8R0S1A` is published on the project page):
-   ```bash
-   mkdir -p /scratch/$USER/clarify-sql/data && cd /scratch/$USER/clarify-sql/data
-   curl -L -u "pOk0Kfrn1oq96UR:AM8R0S1A" -o ambrosia.zip https://datasync.ed.ac.uk/public.php/webdav/
-   unzip -P AM8R0S1A -q ambrosia.zip        # creates data/ambrosia.csv and data/{scope,attachment,vague}/...
-   ```
-2. Convert, from the repo root:
-   ```bash
-   bash hpc/py.sh experiments/import_ambrosia.py --csv /scratch/$USER/clarify-sql/data/data/ambrosia.csv \
-        --out data/ambrosia --dev-questions 20 --test-questions 150
-   ```
-   This writes `data/ambrosia/{dev,test}.jsonl`, `data/ambrosia/train_bank.jsonl` and copies the databases used into `data/ambrosia/databases/`. It prints how many questions per ambiguity type were kept, how many have readings that differ on the data, and why any were dropped.
-
-What the importer does:
-
-- For each ambiguous question it emits one `ambiguous` row (original question; `gold_sql` = all readings; `target` = one reading chosen with a fixed seed; `intent` = that reading's human rewrite) and one `clear` row (the rewrite itself), linked by `pair_id`. `collect.py` checks that both target queries return the same result.
-- A rewrite is matched to its reading by normalized SQL text, falling back to execution-result equivalence. Questions whose gold SQL fails to execute are dropped and counted.
-- Dev/test are split **by database** and **by whole pair**, stratified by ambiguity type (scope / attachment / vague). Do not run `split.py` on this data: it samples single rows and would break pairs.
-- The few-shot bank uses interpretation rows from AMBROSIA's `few_shot_examples` split, restricted to databases that are not used for evaluation.
+```bash
+python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spider/database runs/practiq-rebuild/train_bank.jsonl
+```
 
 ## AmbiQT (optional)
 

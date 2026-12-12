@@ -3,6 +3,8 @@
 **Execution-guided clarification for ambiguous Text-to-SQL.**
 CSCI-GA 3033-091 (Introduction to LLM-Based Generative AI Systems), NYU, Fall 2026 — final project.
 
+[Watch the demo video (MP4)](docs/demo/clarify_sql_demo.mp4) for a walkthrough of the live and prepared candidate modes.
+
 Natural-language questions to a database are often ambiguous ("How many *large* loans are in default?"). A standard Text-to-SQL system silently picks one reading and may return a confident but wrong answer. This project builds an agent that:
 
 1. checks whether the question is answerable from the schema at all;
@@ -11,22 +13,22 @@ Natural-language questions to a database are often ambiguous ("How many *large* 
 4. **clusters candidates by execution result**, so different SQL that returns the same answer counts as agreement;
 5. decides — using one of several strategies (S0–S5) — whether to answer from the largest cluster or **ask the user a clarifying question** with one option per distinct interpretation (plus a result preview).
 
-We evaluate when clarification helps on [AMBROSIA](https://ambrosia-benchmark.github.io/) (main experiment, 300 paired ambiguous/clear test questions) and on 80 hand-reviewed [PRACTIQ](https://aclanthology.org/2025.naacl-long.13/) items (transfer, including unanswerable questions), measuring answer accuracy and the cost of asking (unnecessary questions, latency). All models are open-weight and run on NYU HPC; no paid API is used.
+We evaluate clarification on [AMBROSIA](https://ambrosia-benchmark.github.io/) (150 ambiguous test questions paired with 150 clear rewrites) and on 80 hand-reviewed [PRACTIQ](https://aclanthology.org/2025.naacl-long.13/) items, including unanswerable questions. We measure answer accuracy, unnecessary questions and latency using open-weight models on NYU HPC.
 
-> **Status (Dec 5).** Complete. Report draft: [`report/main.tex`](report/main.tex). Every result and decision: [`docs/experiment_log.md`](docs/experiment_log.md). Result tables and per-item traces: [`results/`](results/).
+The [report](report/main.tex) presents the findings. The [experiment log](docs/experiment_log.md) records the configuration choices, and the [results index](results/README.md) links to the tables and available traces.
 
 ### Main findings
 
-| AMBROSIA test, 3 runs | EX | Precision of asking | Unnecessary questions on clear inputs |
+| AMBROSIA test, mean over 3 runs | Execution accuracy (EX) | Precision of asking | Unnecessary questions on clear inputs |
 | --- | --- | --- | --- |
 | S0 never ask | 0.508 | — | 0 |
 | S2 LLM self-judgment | 0.502 | 0.508 | 0.602 |
 | **S4 execution disagreement** | **0.522** | **0.570** | **0.424** |
-| Oracle-ask (upper bound) | 0.534 | 1.000 | 0 |
+| Oracle-ask (gold decision label) | 0.534 | 1.000 | 0 |
 
 - **When to ask:** execution disagreement (S4) asks more precisely than LLM self-judgment (+6.2 points, 95% CI [1.2, 11.3]) and asks 17.8 points fewer unnecessary questions [9.1, 26.6].
-- **Does asking help:** not measurably on AMBROSIA (no EX difference survives McNemar + Holm; the oracle gains only 2.6 points), because the intended reading is missing from the candidates for 57% of ambiguous questions (vs. 28% of their clear rewrites). More samples (N = 8) and reading-by-reading generation do not fix this.
-- **PRACTIQ transfer:** where the candidates do contain both readings (column ambiguity), S4 raises EX from 0.513 to 0.613, close to the oracle's 0.620, while asking on 28% of clear questions (n = 50 answerable, not significant).
+- **Accuracy on AMBROSIA.** Oracle-ask gains 2.6 percentage points over S0. No pairwise EX difference reaches significance after Holm correction. The candidates miss the intended result for 57% of ambiguous questions and 28% of their clear rewrites. Increasing N to 8 on test and generating SQL separately for each reading on dev both failed to improve coverage.
+- **PRACTIQ transfer.** S4 reaches 0.613 EX on the 50 answerable items, compared with 0.513 for S0 and 0.620 for Oracle-ask. S4 asks on 28% of clear questions. The S4 gain over S0 does not reach significance after Holm correction.
 
 ---
 
@@ -76,7 +78,7 @@ All strategies share **the same candidates** for a given item and run, so differ
 | S3 | LLM judgment guided by an ambiguity taxonomy (column, value, vague filter, time range, aggregation, ordering). |
 | S4 | **Execution consensus**: ask when the largest cluster has fewer than *k* votes. |
 | S5-AND / S5-OR | Combine S3 and S4. |
-| Oracle-ask | Ask exactly when the gold label says clarification is needed (upper bound given the same candidates). |
+| Oracle-ask | Ask when a usable candidate exists and the gold label calls for clarification. The simulated user chooses from the same options as in the other strategies. |
 
 ---
 
@@ -106,10 +108,10 @@ Then build the demo databases and run the tests:
 
 ```bash
 python src/fixtures.py
-python -m pytest tests        # or: python -m unittest discover -s tests
+python -m unittest discover -s tests
 ```
 
-All 20 tests should pass. They need no API key or GPU: live mode is tested against a local mock server.
+The tests run offline. Live-mode tests use a local mock server. On Windows with Python 3.12.4, the AMBROSIA importer test fails when `csv.field_size_limit(sys.maxsize)` exceeds the platform's C `long` range. Use the [HPC environment](hpc/README.md) for AMBROSIA imports. The local demo runs on Windows.
 
 ## 2. Run the demo
 
@@ -154,9 +156,9 @@ Sample questions are listed in `demo/sample_inputs.json`.
 ### Offline evaluation pipeline on demo data
 
 ```bash
-python experiments/collect.py --out results/demo_smoke/evidence.jsonl
-python experiments/report.py results/demo_smoke/evidence.jsonl --k 4 --out results/demo_smoke
-python experiments/figures.py results/demo_smoke
+python experiments/collect.py --out runs/demo_smoke/evidence.jsonl --resume
+python experiments/report.py runs/demo_smoke/evidence.jsonl --k 4 --out runs/demo_smoke
+python experiments/figures.py runs/demo_smoke
 ```
 
 Of the five demo items, two have gold readings with different results, one has two readings with the same result, one is clear, and one is unanswerable. With k = 4, S4 asks on two items, and EX is computed over the four answerable items. Use these numbers only to check the installation.
@@ -169,12 +171,13 @@ Of the five demo items, two have gold readings with different results, one has t
 
 **Data.** AMBROSIA is not redistributed; download and import it as described in [`data/README.md`](data/README.md). The PRACTIQ transfer set is committed in `data/practiq/`.
 
-**Step 1 — development (AMBROSIA dev, 20 pairs).** Compare ICL modes (zero / few / retrieved / cot), then choose k by maximum mean dev F1 over 3 runs. Chosen: retrieved, enumerate, k = 5.
+**Step 1 — development (AMBROSIA dev, 20 pairs).** The four-mode ICL comparison selected retrieved examples. The [HPC guide](hpc/README.md#running-experiments) gives the batch command. After importing AMBROSIA, run the selected configuration three times to reproduce the threshold selection (maximum mean dev F1 at k = 5).
 
 ```bash
-python experiments/import_ambrosia.py --csv /path/to/ambrosia.csv --out data/ambrosia --dev-questions 20 --test-questions 150
+mkdir -p runs
 for r in 1 2 3; do sbatch hpc/run_live.sbatch experiments/collect.py --mode live --data data/ambrosia/dev.jsonl \
   --icl retrieved --bank data/ambrosia/train_bank.jsonl --gen-style enumerate --run $r --resume --out runs/dev-$r.jsonl; done
+# After all three dev jobs finish
 bash hpc/py.sh experiments/aggregate.py runs/dev-{1,2,3}.jsonl --select-dev-k --out runs/dev-selection
 ```
 
@@ -186,21 +189,19 @@ j=$(PARALLEL=1 sbatch --parsable hpc/run_live.sbatch --batch runs/test.cmds)
 for i in 1 2; do j=$(PARALLEL=1 sbatch --parsable --dependency=afterany:$j hpc/run_live.sbatch --batch runs/test.cmds); done
 ```
 
-**Step 3 — analysis (CPU):**
+**Step 3 — analysis (CPU).** Run after all three test traces contain 300 items each.
 
 ```bash
 bash hpc/py.sh experiments/aggregate.py runs/test-1.jsonl runs/test-2.jsonl runs/test-3.jsonl --k 5 --out runs/test-agg
 for r in 1 2 3; do bash hpc/py.sh experiments/report.py runs/test-$r.jsonl --k 5 --out runs/test-report-$r; done
 bash hpc/py.sh experiments/detection.py runs/test-1.jsonl runs/test-2.jsonl runs/test-3.jsonl --k 5 --out runs/test-detection
-bash hpc/py.sh experiments/paper_figures.py --runs runs --out report/figures
 ```
 
-**Step 4 — ablations** (one setting changed per batch; S4 evaluated at k = N): `--n 3`, `--n 8`, `--rounds 0`, `--rounds 1`, `--no-previews`, each 3 runs with the Step 2 flags. The exact batch files are in [`docs/experiment_log.md`](docs/experiment_log.md) §7.6.
+**Step 4 — ablations.** Change one setting per batch (`--n 3`, `--n 8`, `--rounds 0`, `--rounds 1`, or `--no-previews`). Keep the other Step 2 flags, collect three runs per setting in separate files, and evaluate S4 at k = N. For the diversity figure, save the N = 3 and N = 8 traces as `runs/abl/n3-{1,2,3}.jsonl` and `runs/abl/n8-{1,2,3}.jsonl`. Once those traces and the Step 3 reports are ready, generate all four figures with `bash hpc/py.sh experiments/paper_figures.py --runs runs --out report/figures`. The [experiment log](docs/experiment_log.md) gives the ablation results in §7.6.
 
 **Step 5 — PRACTIQ transfer** (frozen configuration; few-shot bank from Spider train):
 
 ```bash
-python experiments/make_bank.py /path/to/spider/train_spider.json /path/to/spider/database data/practiq_bank.jsonl
 for r in 1 2 3; do echo "experiments/collect.py --mode live --data data/practiq/test.jsonl --bank data/practiq_bank.jsonl --icl retrieved --gen-style enumerate --n 5 --rounds 2 --run $r --resume --out runs/practiq-$r.jsonl"; done > runs/practiq.cmds
 PARALLEL=1 sbatch hpc/run_live.sbatch --batch runs/practiq.cmds
 ```
@@ -211,7 +212,9 @@ Then run Step 3's `aggregate.py`, `report.py` and `detection.py` on `runs/practi
 
 **Other endpoints.** Outside HPC, any OpenAI-compatible endpoint works: copy `.env.example` to `.env`, fill in `GEN_*` and `SIM_*` (the simulator must be a different model family), and load it with `set -a; source .env; set +a`. **Never commit `.env`.**
 
-**Human audit of the simulated user.** Audit of the simulated user. We sampled 50 of the 53 PRACTIQ run 1 interactions that had clarification options (job 57012, random seed 42). The audit compared each option’s label, assumptions and result preview with the private intent, using the original question when the intent was blank. Every acceptable option was recorded, with -1 indicating that none fit. Option design was assessed separately. The simulator’s choice counted as agreement whenever it belonged to the accepted set.
+### Human audit of the simulated user
+
+We sampled 50 of the 53 PRACTIQ run 1 interactions that had clarification options (job 57012, random seed 42). The audit compared each option’s label, assumptions and result preview with the private intent, using the original question when the intent was blank. Every acceptable option was recorded, with -1 indicating that none fit. Option design was assessed separately. The simulator’s choice counted as agreement whenever it belonged to the accepted set.
 
 | Reviewed interactions | Simulator agreed with review |
 | --- | ---: |
@@ -226,7 +229,7 @@ To reproduce the sample, run `python experiments/followup.py audit results/pract
 ## 4. Where the results are
 
 - `results/ambrosia_test/`: across-run summary (`across_runs.csv`), decision-metric CIs (`detection_ci.csv`, `detection_diff_vs_ref.csv`), prevalence analysis, ablations (`ablations.csv`), and per-run reports in `run-1..3/`. AMBROSIA traces are not committed (dataset terms).
-- `results/practiq_test/`: the same files for PRACTIQ, plus per-item traces in `traces/`.
+- `results/practiq_test/` contains across-run summaries, detection and prevalence tables, per-run reports, and per-item traces in `traces/`.
 - `report/figures/`: the report's figures (PDF and PNG).
 - `docs/experiment_log.md`: frozen configuration, development history, every result table, incidents, and decisions.
 
@@ -269,9 +272,9 @@ Each item gets exactly **one** batch of candidates per run, and every strategy i
 | Symptom | Fix |
 | --- | --- |
 | `FileNotFoundError` for `data/...` or `runs/...` | Paths in the commands are relative to the repository root, so run them from there. |
-| `KeyError: 'GEN_MODEL'` | Load your `.env` (see §3.3). Fixed-example mode needs no variables. |
+| `KeyError: 'GEN_MODEL'` | Load the `GEN_*` variables as described under **Other endpoints** in §3. |
 | `Generator returned X candidates, expected N` | The model ignored the requested count. Retry, use a stronger model, or lower `--n`. |
-| HTTP 401 / 429 | Wrong key or rate limit. Check the provider dashboard, wait, and resume with a new `--out` file. |
+| HTTP 401 / 429 | Check the API key for a 401, or wait for the rate limit to reset for a 429. To continue a partial collection, repeat the command with the same settings, the same `--out` path and `--resume`. |
 | Demo databases missing | `python src/fixtures.py` |
 | HPC job `CANCELLED by 0` after ~20–25 min | Cloud Bursting reclaims GPUs it sees as idle. Run several runs in one job (`PARALLEL=1 ... --batch`), chain jobs with `--dependency=afterany`, and keep `--resume`. |
 | HPC job stuck `PD (... requeued held)` | `scancel` it and resubmit; with a chain, cancelling the held job lets the next one start. |
