@@ -1,7 +1,7 @@
 % Final report, CSCI-GA 3033-091 (Fall 2026). IEEE conference template, default layout (per course guidance).
 % Build on Overleaf (IEEEtran is preinstalled) or locally: latexmk -pdf main.tex
 % Figures: bash hpc/py.sh experiments/paper_figures.py --runs runs --out report/figures
-% Evidence: supplied repository snapshot ef833fc, result CSVs, traces and experiment log.
+% Evidence: experiments run on repository snapshot ef833fc; final submission tagged v1.0-final; result CSVs, traces and experiment log.
 % Compiler: pdfLaTeX. Build: pdflatex main; bibtex main; pdflatex main; pdflatex main.
 \documentclass[journal]{IEEEtran}
 \usepackage{graphicx}
@@ -9,10 +9,6 @@
 \usepackage{amsmath}
 \usepackage{xcolor}
 \usepackage{url}
-\usepackage{xcolor}
-\usepackage[hidelinks]{hyperref}
-
-
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
@@ -262,8 +258,7 @@ of this low recall.
 
 \textbf{Unanswerable questions.} The gate explicitly refuses 10 of the 30 unanswerable questions in every run. Of the other 20, 12--14 end with no surviving candidate (the repair and verification steps reject every query that would need the missing column), so the agent returns no answer on 22--24 of 30; it returns a confident answer to an unanswerable question on 6--8 (20--27\%). The agent therefore usually avoids answering, but mostly through generation failure rather than an explanation to the user, which a deployed system should replace with an explicit message.
 
-\paragraph{Audit of simulated-user choices}
-We randomly sampled 50 of the 53 interactions with clarification options in PRACTIQ run~1 (seed 42). A human reviewer compared each option's label, assumptions and result preview with the private intent, using the original question when the intent was blank. All semantically acceptable choices were recorded, with $-1$ indicating that none fit. Option design was assessed separately.
+\textbf{Audit of simulated-user choices.} We randomly sampled 50 of the 53 interactions with clarification options in PRACTIQ run~1 (seed 42). A human reviewer compared each option's label, assumptions and result preview with the private intent, using the original question when the intent was blank. All semantically acceptable choices were recorded, with $-1$ indicating that none fit. Option design was assessed separately.
 
 The simulator's choice agreed with the audit on 31/50 interactions (62\%). When at least one option fit, the simulator selected an acceptable option in 30/32 cases (93.8\%). When none fit, it chose $-1$ in only 1/18 cases (5.6\%). Selecting an option when none fit accounted for 17 of the 19 disagreements. Option-design issues were identified in 32/50 interactions (64\%), including duplicate choices and labels that concealed a column substitution. This measures option-design concerns, not a 64\% rate of incomprehensible options. The audit uses one reviewer and one run, does not estimate inter-rater agreement, and is not a participant-based usability study. Its findings should not be assumed to hold numerically on AMBROSIA.
 \subsection{Case studies}
@@ -323,7 +318,7 @@ Banking/retail demo & Delivered; reviewed PRACTIQ singer example added. \\
 \end{table}
 
 \section{Reproduction Guide}
-The supplied source snapshot is commit \texttt{ef833fc}. Configuration details, prompts, commands, and limitations are documented in the repository README, data README, and experiment log. Historical run outputs must be kept separate from later UI revisions. Tests use Python's unittest discovery; the prepared demo launches with \texttt{streamlit run demo/app.py}. Live operation additionally needs the configured generator endpoint and, for automated collection, a separate simulator endpoint. API keys remain outside version control.
+The experiments were run on commit \texttt{ef833fc}; the submitted repository, with final documentation, is tagged \texttt{v1.0-final}. Configuration details, prompts, commands, and limitations are documented in the repository README, data README, and experiment log. Historical run outputs must be kept separate from later UI revisions. Tests use Python's unittest discovery; the prepared demo launches with \texttt{streamlit run demo/app.py}. Live operation additionally needs the configured generator endpoint and, for automated collection, a separate simulator endpoint. API keys remain outside version control.
 
 For PRACTIQ, the main collection settings are
 \texttt{--mode live}, \texttt{--icl retrieved},
