@@ -60,7 +60,7 @@ The [report](report/main.tex) presents the findings. The [experiment log](docs/e
 ├── data/                # demo databases, 80 reviewed PRACTIQ items; AMBROSIA instructions in data/README.md
 ├── results/             # ambrosia_test/ (main), practiq_test/ (transfer, with traces), demo_smoke/
 ├── report/              # final report (IEEE LaTeX), refs.bib, figures/
-├── docs/                # experiment log, report plan, TA feedback
+├── docs/                # experiment log, TA feedback, demo video
 ├── hpc/                 # NYU HPC setup script, sbatch job, CPU helper (see hpc/README.md)
 ├── requirements.txt
 └── .env.example

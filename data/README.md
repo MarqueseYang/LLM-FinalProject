@@ -10,13 +10,7 @@
 
 On NYU HPC, run the following from the repository root. For a local import, download and unzip the archive from the project page, then run the same importer with Python and the path to the extracted CSV. The reported split uses 20 development pairs and 150 test pairs.
 
-1. Download (≈5 MB zip; the password `AM8R0S1A` is published on the project page):
-   ```bash
-   archive_dir="/scratch/$USER/clarify-sql/data"
-   mkdir -p "$archive_dir"
-   curl -fL -u "pOk0Kfrn1oq96UR:AM8R0S1A" -o "$archive_dir/ambrosia.zip" https://datasync.ed.ac.uk/public.php/webdav/
-   unzip -P AM8R0S1A -q "$archive_dir/ambrosia.zip" -d "$archive_dir"
-   ```
+1. Download the archive (≈5 MB zip) from the [AMBROSIA project page](https://ambrosia-benchmark.github.io/), which gives the download link and the archive password. Unzip it into `/scratch/$USER/clarify-sql/data` so that the CSV is at `/scratch/$USER/clarify-sql/data/data/ambrosia.csv`.
 2. Convert, from the repo root:
    ```bash
    bash hpc/py.sh experiments/import_ambrosia.py --csv /scratch/$USER/clarify-sql/data/data/ambrosia.csv \
